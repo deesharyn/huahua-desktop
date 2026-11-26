@@ -1,0 +1,36 @@
+# 花花 1.1 素材修改记录
+
+使用内置 imagegen 工具，未使用 API key 或 CLI 回退。原始 `assets/spritesheet.webp` 与 `assets/pet.json` 均未覆盖。以下是实际提交的最终提示词。
+
+## black-pads-v2.png
+
+输入：原始图集第 3 行第 2 列（从 0 开始）192×208 举爪帧，提取文件 `build/paw-reference.png`。生成文件完整保存在本目录；构建时只合入抬起爪子椭圆区域，猫脸、身体、轮廓和其余源像素不从生成图替换。
+
+```text
+Use case: precise-object-edit. Edit target is the supplied transparent 192x208 cat sprite, not a reference for a new design. Change ONLY the visible paw pads of the cat's raised waving front paw from pink/brown to near-black charcoal (#171719), with a subtle natural highlight. Keep all fur around the pads unchanged. Preserve EXACTLY the original cat identity, pale green eyes, face, silver tabby markings, every pose detail, entire outline, position, proportions, lighting and transparency. Do not add anything, do not change the background, do not redraw the cat. Output the same single full-body raised-paw sprite, centered in the same composition. All toe pads and the central metacarpal pad must be black.
+```
+
+## transitions-v2.png
+
+输入：原图集的规范化透明 PNG `Resources/spritesheet.png`。输出实际为 1704×923；构建工具按实际尺寸划分 8×4 网格，不假设生成尺寸一定等于请求尺寸。规范化绘制清除透明像素隐藏 RGB，按地面和统一尺度对齐；首尾使用原动作的精确端点。
+
+```text
+Use case: identity-preserve / sprite animation extension. Input is the EXACT silver tabby cat Huahua's existing sprite atlas: pale green eyes, round silver tabby face, grey ringed tail. Preserve this exact cat and the existing hand-painted realistic sprite style. Create a NEW supplementary animation sprite sheet of natural intermediate body poses ONLY, transparent background, NO text, NO grid lines. Exact regular grid: 8 columns, 4 rows, 32 separate full-body sprites, one cat per cell; every cell same size and margins. Canvas requested 1536x832, each cell192x208. Maintain the SAME head diameter across all 32 poses; crouching lowers the body, it does not shrink the cat. Row0 eight sequential keyframes: facing front sitting like original first tile -> turn head right -> lean shoulders forward -> move one forepaw forward -> uncurl hind legs -> raise hips -> stand facing right -> take first walking step, matching original walking-right row's first pose. Row1 eight sequential keyframes: standing facing right -> decelerate -> plant forepaws -> turn head and shoulders toward viewer -> lower hips -> fold hind legs -> settle seated -> original front sitting pose. Row2 eight sequential keyframes: original front sitting -> lean forward -> flex elbows -> bring paws forward -> lower chest gradually -> place forepaws on a small light-grey computer keyboard -> one paw lifts slightly -> typing pose matching original atlas row7. Keyboard slides into position along the ground, not obscuring body. Row3 eight sequential keyframes: front seated -> head lowers -> forepaw reaches forward -> elbows bend -> hindquarters lower -> tuck paws -> settle into loaf -> relaxed low loaf matching original atlas row5 final pose. Keep all paws anatomically plausible; all VISIBLE underside toe pads and central pads are charcoal-black, never pink. Keep cat face/markings/colors identical to source; do not cartoonify, do not add costume, do not add shadows or background, do not include existing atlas, no overlapping cells. This is a production supplementary atlas that must crop cleanly on an 8x4 regular grid.
+```
+
+## 本地加工与复现
+
+`scripts/MotionAssetBuilder.swift` 按动作统一尺度并对齐地面，为相邻姿态生成两张双向光流补间。使用系统 Vision，在构建时离线执行；App 不链接 Vision、不实时推理。最终主动作 161 帧，10 组过渡 196 帧，共 357 帧，运行清单为 `Resources/Animations/manifest.json`。
+
+原素材坐姿基准保持原大小，行走按 1.23 倍校正，跳跃 1.12 倍，休息 1.05 倍，打字 0.95 倍；其余 1 倍。不同姿态的高度会因屈腿、俯身变化，不能把趴卧拉伸到坐姿高度。使用较大的透明画布容纳四肢和尾巴，保持坐姿原来的实际显示大小。
+
+生成缓存：`./scripts/build-motion.sh`。普通终端直接运行即可；Codex 受限沙箱内 Vision 创建缓冲区可能失败，需要在沙箱外运行此本地图像构建程序。缓存由素材及构建源码哈希校验，普通重新编译可复用。不会调用网络。
+
+预览生成：
+
+```sh
+swiftc -O -module-cache-path build/ModuleCache Sources/Core.swift Sources/SpriteAnimator.swift scripts/preview-motion.swift -o build/preview-motion -framework AppKit -framework ImageIO
+./build/preview-motion
+```
+
+预览文件：`build/huahua-v2-preview.gif`；黑肉垫合入预览：`Resources/black-paw-preview.png`。

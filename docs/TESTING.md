@@ -1,0 +1,34 @@
+# Testing and release status / 测试范围
+
+Run `./scripts/build.sh`, `./scripts/test.sh` and `python3 scripts/audit-public.py`.
+Run `./scripts/verify-input.sh` in a normal Terminal session and type in another
+application during its 45-second observation window. Restricted execution sandboxes
+may report zero global counters even when the standalone application works.
+
+Verified during local development on Apple Silicon, macOS 15.6.1, Swift 6.2.4:
+direct Command Line Tools build, local signature verification, Finder launch,
+transparent/non-key window configuration, original frame mapping and alpha,
+Chrome input triggering actual typing artwork and returning to idle, menu/settings
+interaction, and native login-item registration followed by unregistration.
+The latter does not verify a real logout/login cycle.
+
+Current public baseline: **397 automated assertions passed**, including valid default-pack loading and rejection of parent, absolute, empty and nested resource folder paths.
+
+Tests cover state priorities, 1.5-second typing timeout, simulated idle sleep,
+mouse wake, event counter reset, rate smoothing, all cached frame bounds and
+alpha, one-shot/looping playback, interruption continuity and UserDefaults.
+Custom packs are a loading interface only; there is no import UI.
+
+Before describing a release as fully validated, manually check:
+
+- Real keyboard use in each target app; password/secure-input cases separately.
+- Dragging, clicks and actual click-through to the underlying app.
+- Position and size after quit/relaunch, multiple displays and Spaces/fullscreen.
+- A real idle sleep interval, screen lock, system sleep/wake.
+- Continued operation after quitting the development app.
+- Login startup after an actual logout or reboot.
+- Gatekeeper behavior on a separate Mac receiving the downloaded ZIP.
+
+上述跨屏、锁屏、真实登录及其他电脑下载运行等项目尚未全部现场验收。
+Do not mark unperformed tests as passed. Local detailed test reports and machine
+paths stay out of Git. No long-duration energy or memory benchmark has been done.

@@ -1,0 +1,47 @@
+# macOS / editors
+.DS_Store
+._*
+.Spotlight-V100/
+.Trashes/
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+# Build outputs and local reports
+/build/
+/dist/
+/.build/
+/DerivedData/
+*.dSYM/
+*.xcresult
+*.log
+*.tmp
+# Local tools and agent state
+.codex/
+.agents/
+.aws/
+.env
+.env.*
+!.env.example
+*.local
+*.local.*
+# Credentials and signing material
+.ssh/
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
+credentials*
+secrets*
+# Original personal photographs (never commit)
+photos/
+private/
+*.heic
+*.HEIC
+*.jpg
+*.jpeg
+# Local machine-specific acceptance record
+/TEST_RESULTS.md

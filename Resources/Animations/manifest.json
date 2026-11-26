@@ -1,0 +1,140 @@
+{
+  "clips" : {
+    "curious" : {
+      "columns" : 8,
+      "count" : 16,
+      "file" : "curious.png",
+      "fps" : 15,
+      "loops" : false
+    },
+    "greeting" : {
+      "columns" : 8,
+      "count" : 10,
+      "file" : "greeting.png",
+      "fps" : 15,
+      "loops" : false
+    },
+    "greeting-idle" : {
+      "columns" : 8,
+      "count" : 10,
+      "file" : "greeting-idle.png",
+      "fps" : 48,
+      "loops" : false
+    },
+    "idle" : {
+      "columns" : 8,
+      "count" : 18,
+      "file" : "idle.png",
+      "fps" : 12,
+      "loops" : true
+    },
+    "idle-movingLeft" : {
+      "columns" : 8,
+      "count" : 22,
+      "file" : "idle-movingLeft.png",
+      "fps" : 48,
+      "loops" : false
+    },
+    "idle-movingRight" : {
+      "columns" : 8,
+      "count" : 22,
+      "file" : "idle-movingRight.png",
+      "fps" : 48,
+      "loops" : false
+    },
+    "idle-sleeping" : {
+      "columns" : 8,
+      "count" : 22,
+      "file" : "idle-sleeping.png",
+      "fps" : 48,
+      "loops" : false
+    },
+    "idle-typing" : {
+      "columns" : 8,
+      "count" : 22,
+      "file" : "idle-typing.png",
+      "fps" : 72,
+      "loops" : false
+    },
+    "jumping" : {
+      "columns" : 8,
+      "count" : 13,
+      "file" : "jumping.png",
+      "fps" : 21,
+      "loops" : false
+    },
+    "jumping-idle" : {
+      "columns" : 8,
+      "count" : 10,
+      "file" : "jumping-idle.png",
+      "fps" : 48,
+      "loops" : false
+    },
+    "movingLeft" : {
+      "columns" : 8,
+      "count" : 24,
+      "file" : "movingLeft.png",
+      "fps" : 30,
+      "loops" : true
+    },
+    "movingLeft-idle" : {
+      "columns" : 8,
+      "count" : 22,
+      "file" : "movingLeft-idle.png",
+      "fps" : 48,
+      "loops" : false
+    },
+    "movingRight" : {
+      "columns" : 8,
+      "count" : 24,
+      "file" : "movingRight.png",
+      "fps" : 30,
+      "loops" : true
+    },
+    "movingRight-idle" : {
+      "columns" : 8,
+      "count" : 22,
+      "file" : "movingRight-idle.png",
+      "fps" : 48,
+      "loops" : false
+    },
+    "sleeping" : {
+      "columns" : 8,
+      "count" : 22,
+      "file" : "sleeping.png",
+      "fps" : 9,
+      "loops" : false
+    },
+    "sleeping-idle" : {
+      "columns" : 8,
+      "count" : 22,
+      "file" : "sleeping-idle.png",
+      "fps" : 48,
+      "loops" : false
+    },
+    "typing" : {
+      "columns" : 8,
+      "count" : 18,
+      "file" : "typing.png",
+      "fps" : 24,
+      "loops" : true
+    },
+    "typing-idle" : {
+      "columns" : 8,
+      "count" : 22,
+      "file" : "typing-idle.png",
+      "fps" : 72,
+      "loops" : false
+    },
+    "waiting" : {
+      "columns" : 8,
+      "count" : 16,
+      "file" : "waiting.png",
+      "fps" : 12,
+      "loops" : false
+    }
+  },
+  "height" : 240,
+  "version" : 2,
+  "width" : 256
+}

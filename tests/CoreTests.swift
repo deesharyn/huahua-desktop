@@ -1,0 +1,90 @@
+import AppKit
+@main struct CoreTests {
+ static func main() throws {
+  var checks = 0
+  func expect(_ value: @autoclosure ()->Bool,_ message:String) { precondition(value(),message); checks += 1 }
+  expect(AnimationSpec.all.values.reduce(0){$0+$1.count} == 57,"有效帧数")
+  var rate = ActivityEstimator()
+  expect(!rate.sample(count:100,now:0),"首次为基线")
+  expect(rate.sample(count:101,now:0.125),"检测输入")
+  expect(rate.rate > 0 && rate.rate <= 20,"平滑频率")
+  expect(!rate.sample(count:2,now:0.25),"计数重置")
+  expect(rate.rate == 0,"重置不产生打字峰值")
+  expect(!rate.sample(count:2000,now:10),"唤醒不把历史输入算作新活动")
+  rate.reset(); expect(!rate.sample(count:1,now:11),"显式复位")
+  var machine = PetStateMachine()
+  machine.update(now:1,keyboard:true,idleSeconds:0,sync:true,sleepAfter:60)
+  expect(machine.state == .typing,"输入进入打字")
+  machine.interact(.jumping,now:1.1,duration:1); expect(machine.state == .typing,"打字优先")
+  machine.update(now:2.49,keyboard:false,idleSeconds:1.49,sync:true,sleepAfter:60)
+  expect(machine.state == .typing,"1.5 秒前继续打字")
+  machine.update(now:2.5,keyboard:false,idleSeconds:1.5,sync:true,sleepAfter:60)
+  expect(machine.state == .idle,"1.5 秒后待机")
+  machine.update(now:61,keyboard:false,idleSeconds:60,sync:true,sleepAfter:60)
+  expect(machine.state == .sleeping,"60 秒睡眠")
+  machine.update(now:62,keyboard:false,idleSeconds:0,sync:true,sleepAfter:60)
+  expect(machine.state == .idle,"鼠标唤醒")
+  machine.update(now:130,keyboard:false,idleSeconds:61,sync:true,sleepAfter:60)
+  machine.update(now:131,keyboard:true,idleSeconds:0,sync:true,sleepAfter:60)
+  expect(machine.state == .typing,"睡眠直接打字")
+  machine.update(now:132,keyboard:false,idleSeconds:0,sync:false,sleepAfter:60)
+  expect(machine.state == .idle,"禁用同步")
+  machine.interact(.greeting,now:133,duration:1)
+  machine.update(now:133.5,keyboard:false,idleSeconds:0,sync:true,sleepAfter:60)
+  expect(machine.state == .greeting,"互动持续")
+  machine.update(now:134,keyboard:false,idleSeconds:0,sync:true,sleepAfter:60)
+  expect(machine.state == .idle,"单次互动回待机")
+  let sheet = try SpriteSheet(url:URL(fileURLWithPath:"Resources/spritesheet.png"))
+  expect(sheet.frames.values.reduce(0){$0+$1.count} == 161,"预缓存 161 个主动作帧")
+  expect(sheet.clips.count == 19,"9 个主动作与 10 个过渡片段")
+  expect(sheet.clip(.movingRight).images.count == 24,"8 帧走路扩展为 24 帧")
+  expect(sheet.clip(.typing).images.count == 18,"6 帧打字扩展为 18 帧")
+  expect(sheet.transition(from:.idle,to:.movingRight)!.images.count == 22,"真实起身姿态与补间")
+  // Check alpha occupancy of every cached frame; wrong coordinate direction would include blanks.
+  for clip in sheet.clips.values { for image in clip.images {
+   let c = CGContext(data:nil,width:256,height:240,bitsPerComponent:8,bytesPerRow:1024,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
+   c.draw(image,in:CGRect(x:0,y:0,width:256,height:240)); let bytes = c.data!.assumingMemoryBound(to:UInt8.self)
+   var opaque = 0; var clear = 0
+   for p in 0..<(256*240) { if bytes[p*4+3] > 8 { opaque += 1 }; if bytes[p*4+3] == 0 { clear += 1 } }
+   expect(opaque > 100 && clear > 100,"有效透明帧")
+  } }
+  let animator = SpriteAnimator(sheet:sheet)
+  animator.setState(.sleeping)
+  for _ in 0..<100 { animator.advance(0.25,speed:1) }
+  expect(animator.index == 21 && animator.finished,"休息停留闭眼帧")
+  let sleepingImage = animator.image
+  animator.setState(.typing)
+  expect(animator.index == 0 && animator.isTransitioning,"唤醒进入自然姿态过渡")
+  expect(animator.image === sleepingImage,"中断时保留当前画面不跳回坐姿")
+  for _ in 0..<100 { animator.advance(0.25,speed:2) }
+  expect(animator.index < 18 && !animator.finished,"循环打字不越界")
+  animator.setState(.movingRight)
+  for _ in 0..<100 { animator.advance(0.05,speed:1) }
+  expect(!animator.isTransitioning && !animator.finished,"跨动作通过待机姿态衔接到循环")
+  animator.setState(.idle)
+  expect(animator.isTransitioning,"走路回坐姿有专用过渡")
+  for _ in 0..<30 { animator.advance(0.05,speed:1) }
+  expect(!animator.isTransitioning && animator.state == .idle,"回到待机")
+  animator.setState(.sleeping)
+  for _ in 0..<20 { animator.advance(0.05,speed:1) }
+  expect(animator.finished && animator.index == 21,"趴卧过渡结束后不闪回坐姿")
+  let pack = try PetResourcePack.load(directory:URL(fileURLWithPath:"assets"))
+  expect(pack.definition.id == "huahua", "花花保持默认资源包")
+  expect(pack.animationsURL.lastPathComponent == "Animations", "元数据驱动的动画目录")
+  let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  try FileManager.default.createDirectory(at:temporary,withIntermediateDirectories:true)
+  defer { try? FileManager.default.removeItem(at:temporary) }
+  for folder in ["../outside", "/absolute", "..", "", "nested/subfolder", "nested\\subfolder"] {
+   let data = try JSONSerialization.data(withJSONObject:["id":"test","displayName":"Test","description":"Test","animationsDirectory":folder])
+   try data.write(to:temporary.appendingPathComponent("pet.json"))
+   do { _ = try PetResourcePack.load(directory:temporary); expect(false,"拒绝非法资源路径") }
+   catch { expect(true,"拒绝非法资源路径") }
+  }
+  let suite = "HuahuaTests.\(UUID().uuidString)"; let defaults = UserDefaults(suiteName:suite)!
+  let settings = SettingsManager(defaults:defaults); settings.size = 192; settings.origin = NSPoint(x:123,y:456)
+  let restored = SettingsManager(defaults:defaults)
+  expect(restored.size == 192 && restored.origin == NSPoint(x:123,y:456),"位置与大小存储")
+  defaults.removePersistentDomain(forName:suite)
+  print("PASS：\(checks) 项断言，图集、透明通道、状态、频率、动画循环与设置存储")
+ }
+}
