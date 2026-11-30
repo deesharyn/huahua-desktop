@@ -30,21 +30,28 @@ struct ActivityEstimator {
 struct PetStateMachine {
     private(set) var state: PetState = .idle
     private(set) var lastKey: Double = -.infinity
+    private(set) var inBed = false
     private var interactionUntil: Double = 0
     mutating func update(now: Double, keyboard: Bool, idleSeconds: Double, sync: Bool, sleepAfter: Double) {
+        if inBed { state = .sleeping; return }
         if keyboard && sync { lastKey = now; state = .typing; return }
         if sync && now-lastKey < 1.5 { state = .typing; return }
         if idleSeconds >= sleepAfter { state = .sleeping; return }
         if state == .typing || state == .sleeping || now >= interactionUntil { state = .idle }
     }
     mutating func interact(_ next: PetState, now: Double, duration: Double) {
-        guard state != .typing else { return }
+        guard !inBed && state != .typing else { return }
         state = next; interactionUntil = now+duration
     }
+    mutating func setInBed(_ value: Bool) {
+        guard inBed != value else { return }
+        inBed = value; lastKey = -.infinity; interactionUntil = 0
+        state = value ? .sleeping:.idle
+    }
     @discardableResult mutating func completeInteraction() -> Bool {
-        guard [.greeting, .curious, .jumping, .waiting].contains(state) else { return false }
+        guard !inBed, [.greeting, .curious, .jumping, .waiting].contains(state) else { return false }
         state = .idle; interactionUntil = 0
         return true
     }
-    mutating func reset() { state = .idle; lastKey = -.infinity; interactionUntil = 0 }
+    mutating func reset() { state = inBed ? .sleeping:.idle; lastKey = -.infinity; interactionUntil = 0 }
 }

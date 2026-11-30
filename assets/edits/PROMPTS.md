@@ -34,3 +34,11 @@ swiftc -O -module-cache-path build/ModuleCache Sources/Core.swift Sources/Sprite
 ```
 
 预览文件：`build/huahua-v2-preview.gif`；黑肉垫合入预览：`Resources/black-paw-preview.png`。
+
+## cat-bed.png
+
+内置 imagegen，新建透明猫窝素材，不包含猫或原始照片。沿用项目美术 CC BY 4.0 授权范围。最终提示词：
+
+```text
+Asset type: transparent desktop pet cat bed sprite. One empty cozy oval cat bed, warm oatmeal beige fabric with very subtle sage-green seam piping, soft padded low bolster, comfortable inner cushion, front-facing slight view from above. Hand-painted soft realistic illustration to match a delicate silver tabby desktop pet sprite. Bed is wide and shallow, a low oval with an unobstructed central sleeping area so a cat sprite can sit inside it. Entire bed visible, generous transparent margins. No cat, no animal, no lettering, no labels, no logos, no floor, no room, no background, no drop shadow outside the bed. Quiet restrained colors, clean alpha edges. Centered horizontally. Composition wide aspect ratio roughly 2.4:1 for the bed itself; inner cushion at center y around 58 percent of the object's bounding box. Preserve actual transparent background.
+```

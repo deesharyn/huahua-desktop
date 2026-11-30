@@ -12,6 +12,7 @@
   returns to idle after about 1.5 seconds without typing.
 - Idle, sleep, greeting, curious, jumping, walking and waiting; 161 main frames,
   196 transition frames, including rising, sitting back and leaning toward a keyboard.
+- A draggable cat bed: drop Huahua onto the cushion to keep sleeping; drag out to restore normal activity.
 - Menu bar and pet context menu; dragging, size, animation speed, topmost mode,
   mouse click-through, typing toggle and idle sleep interval.
 - UserDefaults preferences and position persistence; native login-item controls.
@@ -19,6 +20,11 @@
 
 已实现透明窗口、全局打字同步、待机与睡眠、举爪与跳跃、左右移动、姿态过渡，
 菜单栏控制、拖动、置顶、穿透、大小与速度设置、位置记忆和原生登录项接口。
+
+猫窝可单独拖动。将花花拖到窝垫中央后松手，会对齐到窝里持续睡眠，键盘和点击
+均不会唤醒；拖出即恢复正常。也可使用菜单「送花花回猫窝／抱出猫窝」。
+鼠标穿透开启时，请先从菜单栏关闭穿透再拖动。猫窝与花花一起隐藏，移动已入住的
+猫窝会带着花花移动。
 
 **Custom pet import/picker UI is not implemented.** 花花仍是默认宠物；目前只提供
 可复用的资源包加载接口和格式说明，不宣称已提供完整的角色导入功能。

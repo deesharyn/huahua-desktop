@@ -32,7 +32,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         }
         let actionMenu = NSMenu(); let actions = NSMenuItem(title:"和花花互动",action:nil,keyEquivalent:""); actions.submenu = actionMenu; menu.addItem(actions)
         for (title,state) in [("举爪",PetState.greeting),("跳一下",.jumping),("歪头看看",.curious),("向左走",.movingLeft),("向右走",.movingRight),("等一等",.waiting)] { add(title,"act:\(state.rawValue)",to:actionMenu) }
-        add("重置到右下角","reset"); add("登录时启动","login",app.login.enabled)
+        add(app.machine.inBed ? "抱出猫窝":"送花花回猫窝",app.machine.inBed ? "leaveBed":"bed"); add("重置猫窝位置","resetBed"); add("重置到右下角","reset"); add("登录时启动","login",app.login.enabled)
         menu.addItem(.separator()); add("设置…","settings"); add("键盘同步检查…","diagnostic"); add("关于花花…","about"); add("退出花花","quit")
     }
     @objc private func performAction(_ sender:NSMenuItem) {
@@ -46,6 +46,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         case "size": app.settings.size = Double(parts[1])!
         case "speed": app.settings.speed = Double(parts[1])!
         case "sleep": app.settings.sleepAfter = Double(parts[1])!
+        case "bed": app.sendToBed()
+        case "leaveBed": app.leaveBed()
+        case "resetBed": app.resetBedPosition()
         case "reset": app.resetPosition()
         case "login": app.login.toggle()
         case "act": app.interact(PetState(rawValue:parts[1])!)

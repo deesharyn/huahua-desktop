@@ -23,6 +23,8 @@ final class PetWindow: NSPanel {
 final class PetView: NSView {
     var animator: SpriteAnimator!
     var onClick: ((Int)->Void)?
+    var onDragStart: (()->Void)?
+    var onDragMove: (()->Void)?
     var onDragEnd: (()->Void)?
     var onMenu: ((NSEvent)->Void)?
     private var startMouse = NSPoint.zero
@@ -54,8 +56,8 @@ final class PetView: NSView {
     override func mouseDown(with event:NSEvent) { startMouse = NSEvent.mouseLocation; startOrigin = window!.frame.origin; dragged = false }
     override func mouseDragged(with event:NSEvent) {
         let mouse = NSEvent.mouseLocation
-        if hypot(mouse.x-startMouse.x,mouse.y-startMouse.y) > 3 { dragged = true }
-        if dragged { window?.setFrameOrigin(NSPoint(x:startOrigin.x+mouse.x-startMouse.x,y:startOrigin.y+mouse.y-startMouse.y)) }
+        if !dragged && hypot(mouse.x-startMouse.x,mouse.y-startMouse.y) > 3 { dragged = true; onDragStart?() }
+        if dragged { window?.setFrameOrigin(NSPoint(x:startOrigin.x+mouse.x-startMouse.x,y:startOrigin.y+mouse.y-startMouse.y)); onDragMove?() }
     }
     override func mouseUp(with event:NSEvent) {
         if dragged { (window as? PetWindow)?.constrain(); onDragEnd?() } else { onClick?(event.clickCount) }

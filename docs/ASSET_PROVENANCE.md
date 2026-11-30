@@ -6,6 +6,7 @@
 | `assets/pet.json` | Project pet metadata; includes no photograph or personal path | MIT |
 | `assets/edits/black-pads-v2.png` | Built-in image generation edit of the raised-paw sprite | Same artwork license and underlying-rights qualification |
 | `assets/edits/transitions-v2.png` | Built-in image generation extension using the original sprite as reference | Same artwork license and underlying-rights qualification |
+| `assets/edits/cat-bed.png` | Built-in image generation of a new empty transparent cat bed; no reference photo or third-party asset | CC BY 4.0 under the project artwork scope |
 | `Resources/*.png`, `Resources/Huahua.icns` | Native extraction, local paw edit integration and image format conversion | Same artwork license |
 | `Resources/Animations/*.png` | Proportion alignment and offline Apple Vision optical-flow interpolation of supplied and edited artwork | Same artwork license |
 

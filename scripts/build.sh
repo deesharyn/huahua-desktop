@@ -16,6 +16,7 @@ printf 'Swift: %s\nSDK: %s\n架构: %s\n' "$SWIFTC" "$SDK" "$(uname -m)"
 APP="$ROOT/dist/Huahua.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp build/Huahua "$APP/Contents/MacOS/Huahua"
+cp assets/edits/cat-bed.png "$APP/Contents/Resources/"
 cp Resources/spritesheet.png Resources/Huahua.icns Resources/MenuIcon.png assets/pet.json "$APP/Contents/Resources/"
 cp -R Resources/Animations "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<PLIST

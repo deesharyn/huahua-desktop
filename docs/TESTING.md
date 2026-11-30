@@ -32,3 +32,18 @@ Before describing a release as fully validated, manually check:
 上述跨屏、锁屏、真实登录及其他电脑下载运行等项目尚未全部现场验收。
 Do not mark unperformed tests as passed. Local detailed test reports and machine
 paths stay out of Git. No long-duration energy or memory benchmark has been done.
+
+## Local follow-up: paw recovery and cat bed
+
+422 assertions pass, adding four-speed greeting completion and return-to-idle regression coverage,
+bed sleep priority over keyboard/clicks, wake/reset residency preservation, release on exit,
+and cushion hit geometry across sizes and negative screen coordinates.
+
+Manual acceptance: click and watch the entire paw return; drag the pet onto the cushion,
+type and click while inside, then drag out and type again; move an occupied bed,
+quit/relaunch, and check placement across displays and size changes.
+The native-window integration check `Huahua --smoke-test --bed-check` passed:
+placing the pet in the bed, rejecting keyboard/click wake, leaving the bed, and
+resuming typing. This drives application methods rather than synthesizing a mouse drag.
+Actual drag hit feel, occupied-bed dragging across displays, and real restart persistence
+remain manual checks; they are not reported as passed.

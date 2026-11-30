@@ -4,6 +4,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let settings = SettingsManager()
     let login = LoginItemManager()
     let monitor = InputActivityMonitor()
+    var bed: PetWindow!
+    var draggingPet = false
     var panel: PetWindow!
     var petView: PetView!
     var animator: SpriteAnimator!
@@ -22,12 +24,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let pack = try PetResourcePack.load(directory:Bundle.main.resourceURL!)
             let sheet = try SpriteSheet(animationsDirectory:pack.animationsURL)
             animator = SpriteAnimator(sheet:sheet)
-            panel = PetWindow(); petView = PetView(frame:panel.contentView!.bounds); petView.animator = animator
+            panel = PetWindow(); panel.title = "花花"; petView = PetView(frame:panel.contentView!.bounds); petView.animator = animator
             petView.autoresizingMask = [.width,.height]; panel.contentView = petView
             petView.onClick = { [weak self] clicks in self?.interact(clicks > 1 ? .jumping:.greeting) }
-            petView.onDragEnd = { [weak self] in self?.savePosition() }
+            petView.onDragStart = { [weak self] in self?.draggingPet = true }
+            petView.onDragMove = { [weak self] in self?.updateBedResidency(snap:false) }
+            petView.onDragEnd = { [weak self] in
+                self?.draggingPet = false; self?.updateBedResidency(snap:true); self?.savePosition()
+            }
             petView.onMenu = { [weak self] event in guard let self else { return }; self.menuBar.rebuild(); NSMenu.popUpContextMenu(self.menuBar.menu,with:event,for:self.petView) }
             if let p = settings.origin { panel.setFrameOrigin(p) } else { resetPosition() }
+            try createBed()
             menuBar = MenuBarController(app:self)
             monitor.onSample = { [weak self] snapshot in self?.update(snapshot) }
             monitor.start(); applySettings()
@@ -38,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             for name in [NSWorkspace.didWakeNotification,NSWorkspace.sessionDidBecomeActiveNotification,NSWorkspace.screensDidWakeNotification] {
                 observerTokens.append(center.addObserver(forName:name,object:nil,queue:.main) { [weak self] _ in self?.resume() })
             }
-            observerTokens.append(NotificationCenter.default.addObserver(forName:NSApplication.didChangeScreenParametersNotification,object:nil,queue:.main) { [weak self] _ in self?.panel.constrain(); self?.savePosition() })
+            observerTokens.append(NotificationCenter.default.addObserver(forName:NSApplication.didChangeScreenParametersNotification,object:nil,queue:.main) { [weak self] _ in self?.bed.constrain(); self?.panel.constrain(); self?.updateBedResidency(snap:true); self?.savePosition() })
             if CommandLine.arguments.contains("--login-test") {
                 let service = SMAppService.mainApp
                 let original = service.status
@@ -59,6 +66,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if CommandLine.arguments.contains("--smoke-test") {
                 DispatchQueue.main.asyncAfter(deadline:.now()+2) { [weak self] in
                     guard let self else { return }
+                    if CommandLine.arguments.contains("--bed-check") {
+                        let originalFrame=self.panel.frame, originalMachine=self.machine
+                        self.sendToBed()
+                        precondition(self.machine.inBed && self.machine.state == .sleeping)
+                        self.update(.init(keyboard:true,idle:0,rate:10))
+                        self.interact(.greeting)
+                        precondition(self.machine.state == .sleeping)
+                        self.leaveBed()
+                        precondition(!self.machine.inBed)
+                        self.update(.init(keyboard:true,idle:0,rate:10))
+                        precondition(self.machine.state == .typing)
+                        self.panel.setFrame(originalFrame,display:true); self.machine=originalMachine
+                        self.savePosition()
+                        print("PASS: native-window bed entry, sleep lock, exit and typing recovery")
+                    }
                     let text = "bundle=\(Bundle.main.bundleIdentifier ?? "nil")\ntransparent=\(!self.panel.isOpaque)\ncanBecomeKey=\(self.panel.canBecomeKey)\nframes=\(self.animator.sheet.frames.values.reduce(0) { $0+$1.count })\nloginStatus=\(self.login.description)\nvisible=\(self.panel.isVisible)\n"
                     if let path = ProcessInfo.processInfo.environment["HUAHUA_SMOKE_REPORT"] { try? text.write(toFile:path,atomically:true,encoding:.utf8) }
                     print(text); NSApp.terminate(nil)
@@ -69,18 +91,66 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applySettings() {
         guard panel != nil else { return }
         panel.setContentSize(NSSize(width:settings.size*256/192,height:settings.size*240/192)); panel.constrain()
+        bed.setContentSize(NSSize(width:settings.size*1.7,height:settings.size*0.78)); bed.constrain()
+        bed.level = settings.onTop ? .floating:.normal
+        bed.ignoresMouseEvents = settings.passThrough
         panel.level = settings.onTop ? .floating:.normal
         panel.ignoresMouseEvents = settings.passThrough
-        if visible && !suspended { panel.orderFrontRegardless() } else { panel.orderOut(nil) }
+        if visible && !suspended { bed.orderFrontRegardless(); panel.orderFrontRegardless() } else { bed.orderOut(nil); panel.orderOut(nil) }
         if !settings.sync && machine.state == .typing { machine.reset(); animator.setState(.idle) }
         if visible && !suspended { monitor.start() } else { monitor.stop() }
+        updateBedResidency(snap:true)
         savePosition(); refreshTimer()
     }
     func resetPosition() {
         guard let area = NSScreen.main?.visibleFrame, panel != nil else { return }
-        panel.setFrameOrigin(NSPoint(x:area.maxX-settings.size*256/192-24,y:area.minY+16)); savePosition()
+        panel.setFrameOrigin(NSPoint(x:area.maxX-settings.size*256/192-24,y:area.minY+16))
+        if bed != nil { resetBedPosition() }
+        updateBedResidency(snap:false); savePosition()
     }
-    func savePosition() { if panel != nil { settings.origin = panel.frame.origin } }
+    func savePosition() {
+        if panel != nil { settings.origin = panel.frame.origin }
+        if bed != nil { settings.defaults.set(bed.frame.minX,forKey:"bedX"); settings.defaults.set(bed.frame.minY,forKey:"bedY") }
+    }
+    func createBed() throws {
+        guard let url=Bundle.main.url(forResource:"cat-bed",withExtension:"png"),let image=NSImage(contentsOf:url) else { throw SpriteError.invalid("猫窝资源缺失") }
+        bed=PetWindow(); bed.title="猫窝"
+        let view=CatBedView(image:image); bed.contentView=view
+        view.autoresizingMask=[.width,.height]
+        bed.setContentSize(NSSize(width:settings.size*1.7,height:settings.size*0.78))
+        if settings.defaults.object(forKey:"bedX") != nil {
+            bed.setFrameOrigin(NSPoint(x:settings.defaults.double(forKey:"bedX"),y:settings.defaults.double(forKey:"bedY")))
+        } else { resetBedPosition() }
+        view.onMove = { [weak self] delta in
+            guard let self else { return }
+            if self.machine.inBed { self.panel.setFrameOrigin(NSPoint(x:self.panel.frame.minX+delta.x,y:self.panel.frame.minY+delta.y)) }
+            else { self.updateBedResidency(snap:false) }
+        }
+        view.onEnd = { [weak self] in self?.updateBedResidency(snap:true); self?.savePosition(); self?.panel.orderFrontRegardless() }
+        view.onMenu = { [weak self, weak view] event in guard let self,let view else { return }; self.menuBar.rebuild(); NSMenu.popUpContextMenu(self.menuBar.menu,with:event,for:view) }
+    }
+    func resetBedPosition() {
+        guard let area=NSScreen.main?.visibleFrame,bed != nil else { return }
+        bed.setFrameOrigin(NSPoint(x:area.maxX-settings.size*256/192-bed.frame.width-50,y:area.minY+10)); bed.constrain()
+    }
+    func updateBedResidency(snap:Bool) {
+        guard bed != nil,panel != nil else { return }
+        let inside=CatBedGeometry.contains(CatBedGeometry.anchor(petFrame:panel.frame,size:settings.size),bed:bed.frame)
+        machine.setInBed(inside)
+        if inside && snap { panel.setFrameOrigin(CatBedGeometry.restingOrigin(bed:bed.frame,petSize:panel.frame.size,size:settings.size)) }
+        if animator.state != machine.state { animator.setState(machine.state); petView.needsDisplay=true; refreshTimer() }
+    }
+    func sendToBed() {
+        panel.setFrameOrigin(CatBedGeometry.restingOrigin(bed:bed.frame,petSize:panel.frame.size,size:settings.size))
+        updateBedResidency(snap:true); savePosition()
+    }
+    func leaveBed() {
+        guard let screen=NSScreen.screens.first(where:{$0.frame.intersects(bed.frame)}) else { return }
+        let area=screen.visibleFrame
+        let x=bed.frame.maxX+panel.frame.width<=area.maxX ? bed.frame.maxX+8 : bed.frame.minX-panel.frame.width-8
+        panel.setFrameOrigin(NSPoint(x:x,y:bed.frame.minY)); panel.constrain()
+        updateBedResidency(snap:false); savePosition()
+    }
     func update(_ snapshot:ActivitySnapshot) {
         let now = ProcessInfo.processInfo.systemUptime
         rate = snapshot.rate
@@ -105,9 +175,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let now = ProcessInfo.processInfo.systemUptime; let dt = min(0.25,now-lastFrameTime); lastFrameTime = now
         let typingSpeed = machine.state == .typing ? min(2,max(0.8,0.8+rate/8)):1
         if animator.advance(dt,speed:settings.speed*typingSpeed) { petView.needsDisplay = true }
-        if !animator.isTransitioning && (machine.state == .movingLeft || machine.state == .movingRight) {
+        if !draggingPet && !machine.inBed && !animator.isTransitioning && (machine.state == .movingLeft || machine.state == .movingRight) {
             let direction = machine.state == .movingLeft ? -1.0:1.0
-            panel.setFrameOrigin(NSPoint(x:panel.frame.minX+direction*dt*40,y:panel.frame.minY)); panel.constrain()
+            panel.setFrameOrigin(NSPoint(x:panel.frame.minX+direction*dt*40,y:panel.frame.minY)); panel.constrain(); updateBedResidency(snap:true)
         }
         if animator.finished {
             if machine.completeInteraction() {
@@ -117,8 +187,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else { animationTimer?.invalidate(); animationTimer = nil }
         }
     }
-    func suspend() { suspended = true; animationTimer?.invalidate(); animationTimer = nil; monitor.stop(); panel.orderOut(nil); savePosition() }
-    func resume() { suspended = false; machine.reset(); animator.setState(.idle); monitor.start(); applySettings() }
+    func suspend() { suspended = true; animationTimer?.invalidate(); animationTimer = nil; monitor.stop(); bed.orderOut(nil); panel.orderOut(nil); savePosition() }
+    func resume() { suspended = false; machine.reset(); animator.setState(machine.state); monitor.start(); applySettings() }
     func applicationWillTerminate(_ notification:Notification) { savePosition(); monitor.stop(); animationTimer?.invalidate() }
     func message(_ title:String,_ text:String) { let alert = NSAlert(); alert.messageText = title; alert.informativeText = text; alert.runModal() }
     func showDiagnostic() {

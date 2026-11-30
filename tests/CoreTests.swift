@@ -93,6 +93,28 @@ import AppKit
    expect(interaction.state == .idle && wave.state == .idle && !wave.isTransitioning,"招手完成后立即收爪并回待机")
    expect(!interaction.completeInteraction(),"循环待机不重复结束")
   }
+  var resident = PetStateMachine()
+  resident.setInBed(true)
+  for now in [0.0, 1.0, 20.0, 100.0] {
+   resident.update(now:now,keyboard:true,idleSeconds:0,sync:true,sleepAfter:60)
+   resident.interact(.greeting,now:now,duration:1)
+   expect(resident.state == .sleeping,"入窝后键盘和互动不能唤醒")
+  }
+  resident.reset(); expect(resident.state == .sleeping,"唤醒复位仍保留窝内睡眠")
+  expect(!resident.completeInteraction(),"睡眠不会被单次动作结束唤醒")
+  resident.setInBed(false)
+  expect(resident.state == .idle,"出窝恢复待机")
+  resident.update(now:101,keyboard:true,idleSeconds:0,sync:true,sleepAfter:60)
+  expect(resident.state == .typing,"出窝恢复键盘同步")
+  for size in [96.0,144,240] {
+   let bed = CGRect(x:-1200,y:80,width:size*1.7,height:size*0.78)
+   let petSize = CGSize(width:size*256/192,height:size*240/192)
+   let origin = CatBedGeometry.restingOrigin(bed:bed,petSize:petSize,size:size)
+   let anchor = CatBedGeometry.anchor(petFrame:CGRect(origin:origin,size:petSize),size:size)
+   expect(CatBedGeometry.contains(anchor,bed:bed),"不同尺寸与负坐标屏幕入窝")
+   expect(!CatBedGeometry.contains(CGPoint(x:bed.maxX+1,y:bed.midY),bed:bed),"窝外不误触发睡眠")
+   expect(!CatBedGeometry.contains(CGPoint(x:bed.minX,y:bed.minY),bed:bed),"透明边角不算入窝")
+  }
   let suite = "HuahuaTests.\(UUID().uuidString)"; let defaults = UserDefaults(suiteName:suite)!
   let settings = SettingsManager(defaults:defaults); settings.size = 192; settings.origin = NSPoint(x:123,y:456)
   let restored = SettingsManager(defaults:defaults)
