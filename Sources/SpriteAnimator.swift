@@ -40,6 +40,7 @@ final class SpriteSheet {
             }
             loaded[name]=SpriteClip(images:tiles,fps:entry.fps,loops:entry.loops)
         }
+        if loaded["eating"] == nil { loaded["eating"] = loaded["idle"] }
         var cache:[PetState:[CGImage]]=[:]
         for state in PetState.allCases {
             guard let clip=loaded[state.rawValue] else { throw SpriteError.invalid("缺少动作：\(state.rawValue)") }

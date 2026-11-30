@@ -12,10 +12,12 @@ printf 'Swift: %s\nSDK: %s\n架构: %s\n' "$SWIFTC" "$SDK" "$(uname -m)"
 "$SWIFTC" -sdk "$SDK" -module-cache-path build/ModuleCache scripts/AssetTool.swift -o build/asset-tool -framework AppKit -framework ImageIO
 ./build/asset-tool "$ROOT" > build/asset-report.txt
 ./scripts/build-motion.sh
+./scripts/build-feeding.sh
 "$SWIFTC" -file-prefix-map "$ROOT"=. -debug-prefix-map "$ROOT"=. -O -swift-version 5 -sdk "$SDK" -target arm64-apple-macosx13.0 -module-cache-path build/ModuleCache Sources/*.swift -o build/Huahua -framework AppKit -framework CoreGraphics -framework ImageIO -framework ServiceManagement
 APP="$ROOT/dist/Huahua.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp build/Huahua "$APP/Contents/MacOS/Huahua"
+cp Resources/bowl-*.png "$APP/Contents/Resources/"
 cp assets/edits/cat-bed.png "$APP/Contents/Resources/"
 cp Resources/spritesheet.png Resources/Huahua.icns Resources/MenuIcon.png assets/pet.json "$APP/Contents/Resources/"
 cp -R Resources/Animations "$APP/Contents/Resources/"

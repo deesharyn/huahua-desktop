@@ -22,6 +22,7 @@ final class PetWindow: NSPanel {
 }
 final class PetView: NSView {
     var animator: SpriteAnimator!
+    var allowsDragging = true
     var onClick: ((Int)->Void)?
     var onDragStart: (()->Void)?
     var onDragMove: (()->Void)?
@@ -36,6 +37,7 @@ final class PetView: NSView {
     override func accessibilityLabel() -> String? { "花花" }
     override func accessibilityValue() -> Any? {
         switch animator?.state {
+        case .eating: return "吃猫粮"
         case .typing: return "敲键盘"
         case .sleeping: return "趴下休息"
         case .greeting: return "举爪"
@@ -55,6 +57,7 @@ final class PetView: NSView {
     }
     override func mouseDown(with event:NSEvent) { startMouse = NSEvent.mouseLocation; startOrigin = window!.frame.origin; dragged = false }
     override func mouseDragged(with event:NSEvent) {
+        guard allowsDragging else { return }
         let mouse = NSEvent.mouseLocation
         if !dragged && hypot(mouse.x-startMouse.x,mouse.y-startMouse.y) > 3 { dragged = true; onDragStart?() }
         if dragged { window?.setFrameOrigin(NSPoint(x:startOrigin.x+mouse.x-startMouse.x,y:startOrigin.y+mouse.y-startMouse.y)); onDragMove?() }

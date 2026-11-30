@@ -35,8 +35,8 @@ import AppKit
   machine.update(now:134,keyboard:false,idleSeconds:0,sync:true,sleepAfter:60)
   expect(machine.state == .idle,"单次互动回待机")
   let sheet = try SpriteSheet(url:URL(fileURLWithPath:"Resources/spritesheet.png"))
-  expect(sheet.frames.values.reduce(0){$0+$1.count} == 161,"预缓存 161 个主动作帧")
-  expect(sheet.clips.count == 19,"9 个主动作与 10 个过渡片段")
+  expect(sheet.frames.values.reduce(0){$0+$1.count} == 179,"预缓存含进食的 179 个主动作帧")
+  expect(sheet.clips.count == 22,"10 个主动作与 12 个过渡片段")
   expect(sheet.clip(.movingRight).images.count == 24,"8 帧走路扩展为 24 帧")
   expect(sheet.clip(.typing).images.count == 18,"6 帧打字扩展为 18 帧")
   expect(sheet.transition(from:.idle,to:.movingRight)!.images.count == 22,"真实起身姿态与补间")
@@ -74,6 +74,20 @@ import AppKit
   let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   try FileManager.default.createDirectory(at:temporary,withIntermediateDirectories:true)
   defer { try? FileManager.default.removeItem(at:temporary) }
+  let legacyDirectory=temporary.appendingPathComponent("Legacy")
+  try FileManager.default.createDirectory(at:legacyDirectory,withIntermediateDirectories:true)
+  let sourceDirectory=URL(fileURLWithPath:"Resources/Animations",isDirectory:true)
+  var legacyManifest=try JSONSerialization.jsonObject(with:Data(contentsOf:sourceDirectory.appendingPathComponent("manifest.json"))) as! [String:Any]
+  var legacyClips=legacyManifest["clips"] as! [String:[String:Any]]
+  for name in ["eating","idle-eating","eating-idle"] { legacyClips.removeValue(forKey:name) }
+  for entry in legacyClips.values {
+   let file=entry["file"] as! String
+   try FileManager.default.createSymbolicLink(at:legacyDirectory.appendingPathComponent(file),withDestinationURL:sourceDirectory.appendingPathComponent(file))
+  }
+  legacyManifest["clips"]=legacyClips
+  try JSONSerialization.data(withJSONObject:legacyManifest).write(to:legacyDirectory.appendingPathComponent("manifest.json"))
+  let legacySheet=try SpriteSheet(animationsDirectory:legacyDirectory)
+  expect(legacySheet.clip(.eating).images.first === legacySheet.clip(.idle).images.first,"旧宠物包缺少进食动作时可安全回退")
   for folder in ["../outside", "/absolute", "..", "", "nested/subfolder", "nested\\subfolder"] {
    let data = try JSONSerialization.data(withJSONObject:["id":"test","displayName":"Test","description":"Test","animationsDirectory":folder])
    try data.write(to:temporary.appendingPathComponent("pet.json"))
@@ -120,6 +134,40 @@ import AppKit
    expect(layers.pet.rawValue > layers.bed.rawValue,"拖动猫窝时花花始终在更高图层")
    expect(layers.pet == (onTop ? NSWindow.Level.floating : NSWindow.Level.normal),"保持花花置顶设置的语义")
   }
+  var meal = FeedingSession()
+  expect(meal.canAccept && meal.remaining == 0,"每次启动为空碗")
+  expect(meal.beginTransfer(),"预留投放事务")
+  expect(!meal.beginTransfer(),"移动文件期间不能二次投放")
+  meal.transferCompleted(success:false)
+  expect(meal.canAccept && meal.remaining == 0,"移动失败不出现猫粮")
+  expect(meal.beginTransfer(),"失败后可重试")
+  meal.transferCompleted(success:true)
+  expect(meal.phase == .eating && meal.remaining == 1,"移动成功后满碗进食")
+  expect(!meal.beginTransfer(),"进食期间拒绝文件")
+  expect(!meal.advance(15) && meal.remaining == 0.5,"15 秒猫粮剩一半")
+  expect(!meal.advance(14.9) && !meal.canAccept,"未满 30 秒不能再投放")
+  expect(meal.advance(0.2) && meal.canAccept && meal.remaining == 0,"30 秒后清空并解锁")
+  var eater = PetStateMachine(); eater.setInBed(true); eater.beginEating()
+  eater.update(now:10,keyboard:true,idleSeconds:100,sync:true,sleepAfter:30)
+  eater.interact(.greeting,now:10,duration:1); eater.setInBed(true)
+  expect(eater.state == .eating && !eater.inBed,"吃饭唤醒睡眠且不受键盘点击打断")
+  eater.reset(); expect(eater.state == .eating,"系统暂停不丢失进食优先级")
+  eater.finishEating(now:40)
+  eater.update(now:41,keyboard:true,idleSeconds:100,sync:true,sleepAfter:30)
+  expect(eater.state == .idle && !eater.inBed,"吃完保持初始坐姿不回窝")
+  eater.update(now:43,keyboard:true,idleSeconds:0,sync:true,sleepAfter:30)
+  expect(eater.state == .typing,"短暂坐姿后恢复键盘同步")
+  eater.finishEating(now:50); eater.setInBed(true)
+  eater.update(now:51,keyboard:true,idleSeconds:0,sync:true,sleepAfter:30)
+  expect(eater.state == .sleeping,"吃完后主动回窝仍保持睡眠")
+  let fixture = temporary.appendingPathComponent("fixture.txt")
+  try Data("disposable test".utf8).write(to:fixture)
+  let validated = try TrashService.validate([fixture])
+  expect(validated == fixture,"允许单个本机普通文件")
+  for urls in [[URL](),[fixture,fixture],[temporary],[URL(string:"https://example.invalid/file")!]] {
+   do { _ = try TrashService.validate(urls); expect(false,"拒绝不支持的投放") } catch { expect(true,"拒绝不支持的投放") }
+  }
+  expect(FileManager.default.fileExists(atPath:fixture.path),"拒绝投放不影响原文件")
   let suite = "HuahuaTests.\(UUID().uuidString)"; let defaults = UserDefaults(suiteName:suite)!
   let settings = SettingsManager(defaults:defaults); settings.size = 192; settings.origin = NSPoint(x:123,y:456)
   let restored = SettingsManager(defaults:defaults)

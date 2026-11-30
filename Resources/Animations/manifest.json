@@ -7,6 +7,20 @@
       "fps" : 15,
       "loops" : false
     },
+    "eating" : {
+      "columns" : 6,
+      "count" : 18,
+      "file" : "eating.png",
+      "fps" : 18,
+      "loops" : true
+    },
+    "eating-idle" : {
+      "columns" : 13,
+      "count" : 13,
+      "file" : "eating-idle.png",
+      "fps" : 26,
+      "loops" : false
+    },
     "greeting" : {
       "columns" : 8,
       "count" : 10,
@@ -27,6 +41,13 @@
       "file" : "idle.png",
       "fps" : 12,
       "loops" : true
+    },
+    "idle-eating" : {
+      "columns" : 13,
+      "count" : 13,
+      "file" : "idle-eating.png",
+      "fps" : 26,
+      "loops" : false
     },
     "idle-movingLeft" : {
       "columns" : 8,

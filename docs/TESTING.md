@@ -54,3 +54,21 @@ remain manual checks; they are not reported as passed.
 level immediately below it. The native `--smoke-test --bed-check` also raises the
 bed repeatedly in both modes and checks the Window Server's front-to-back order
 for the two application window IDs. Real drag behavior should also be checked.
+
+### File feeding
+
+492 automated assertions pass, including empty startup, transfer reservation,
+failed-transfer rollback, busy rejection, exact 30-second progression, sleep/input
+priority, seated recovery and ordinary-file validation. The bundled pack contains
+179 main frames plus 222 transition frames. Legacy packs may use an idle fallback.
+
+The explicit native integration mode `Huahua --feeding-check` passed with its
+own disposable temporary files: real FileManager Trash operation, verification
+that the item existed in Trash, immediate recovery, sleeping-pet wake for eating,
+second-file preservation, and a real 30-second timer ending in an empty unlocked
+bowl and seated state outside the bed. It does not operate on user files.
+
+Manual acceptance remains: actual Finder drag feedback/drop hit feel, protected
+folders/volumes, hide/lock/sleep/resume mid-meal, bowl layout on all displays,
+and visual alignment at every size. These are not claimed as passed. File feeding
+really moves a dropped file to system Trash; never test with a valuable original.

@@ -42,3 +42,25 @@ swiftc -O -module-cache-path build/ModuleCache Sources/Core.swift Sources/Sprite
 ```text
 Asset type: transparent desktop pet cat bed sprite. One empty cozy oval cat bed, warm oatmeal beige fabric with very subtle sage-green seam piping, soft padded low bolster, comfortable inner cushion, front-facing slight view from above. Hand-painted soft realistic illustration to match a delicate silver tabby desktop pet sprite. Bed is wide and shallow, a low oval with an unobstructed central sleeping area so a cat sprite can sit inside it. Entire bed visible, generous transparent margins. No cat, no animal, no lettering, no labels, no logos, no floor, no room, no background, no drop shadow outside the bed. Quiet restrained colors, clean alpha edges. Centered horizontally. Composition wide aspect ratio roughly 2.4:1 for the bed itself; inner cushion at center y around 58 percent of the object's bounding box. Preserve actual transparent background.
 ```
+
+## food-bowls.png / eating.png
+
+内置 imagegen。猫碗为新素材；进食动作以原花花图集为参考，未提供原始生活照片。
+最终素材沿用 ASSETS_LICENSE.md 的 CC BY 4.0 授权范围。
+
+猫碗提示词：
+```text
+Production desktop pet asset, four identical pale sage-green ceramic cat food bowls, four frames in an exact 2 columns x 2 rows grid. Each cell is same size and object exactly same scale and location, full bowl visible with transparent margins. Front-facing slightly top down view, wide low oval bowl, cream inner glaze, subtle realistic hand-painted texture matching a silver tabby pet illustration. Top-left bowl completely EMPTY; top-right bowl FULL of small brown dry cat kibble; bottom-left bowl HALF full; bottom-right bowl one QUARTER full. No cat, no lettering or labels or grid lines, no room or floor or exterior shadow. Actual transparent background. The only difference between frames is amount of kibble. Sprite sheet square canvas, each bowl uses its cell's lower middle and approximately 80 percent cell width.
+```
+
+进食动作提示词：
+```text
+Extend the supplied Huahua silver tabby sprite atlas with ONE new EATING animation strip, keeping exactly the same cat identity, pale green eyes, markings, ringed tail, painterly realistic sprite style and proportions. Transparent background. Exact regular grid 3 columns x 2 rows with SIX sequential full-body poses of the same cat. Front view slightly facing right; cat crouches with folded hindlegs, forepaws on the ground, muzzle lowered toward food directly in front of its chest. Show small natural head dipping and jaw/licking motions: frame0 head approaching low, frame1 nose dips down, frame2 mouth at food height, frame3 subtle chewing, frame4 tiny head lift licking lips, frame5 head returns toward frame0. Consistent head size, full body and tail within each cell; no blinking into a different cat. NO BOWL and NO FOOD in the image: those are separate app sprites, leave space immediately under the muzzle. No keyboard, no text, no background, no grid lines, no cast shadow. Keep Huahua's original face and fur unchanged in design. All visible underside paw pads charcoal black. Every cell same dimensions, same bottom baseline, same framing; 3x2 exact crop-friendly sheet.
+```
+
+最终透明背景编辑提示词：
+```text
+Background extraction edit ONLY. Keep all six cat sprites pixel-faithful in their current 3-column x 2-row grid and identical positions. REMOVE ALL grey/brown/black background and ALL glows and shadows around the cats. Make the entire space outside each cat genuinely transparent with alpha zero, including corners, between cells, under whiskers and under the tail. Preserve the actual cat fur, face, paws, whiskers, stripes, tail, proportions, colors and all poses exactly. Do not redraw or add anything. Output a transparent PNG sprite sheet, not a grey or checkerboard background.
+```
+
+构建时用系统图像框架规范化 alpha、统一基线，生成 18 帧进食循环与两组 13 帧俯身/起身过渡。猫碗四个余量阶段通过渐变混合连续显示，不在运行时调用 AI。

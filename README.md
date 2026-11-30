@@ -10,8 +10,8 @@
 - Native transparent AppKit pet window, no Dock icon, non-key panel.
 - Global typing activity synchronization via Core Graphics counts and recency;
   returns to idle after about 1.5 seconds without typing.
-- Idle, sleep, greeting, curious, jumping, walking and waiting; 161 main frames,
-  196 transition frames, including rising, sitting back and leaning toward a keyboard.
+- Idle, sleep, greeting, curious, jumping, walking and waiting; 179 main frames,
+  222 transition frames, including rising, sitting back and leaning toward a keyboard.
 - A draggable cat bed: drop Huahua onto the cushion to keep sleeping; drag out to restore normal activity.
 - Menu bar and pet context menu; dragging, size, animation speed, topmost mode,
   mouse click-through, typing toggle and idle sleep interval.
@@ -75,6 +75,26 @@ Offline animation generation uses Apple's Vision optical flow and may take longe
 on the first build. Later builds reuse a hash-checked local cache. If a restricted
 execution sandbox cannot create Vision pixel buffers, run the build in a normal
 local Terminal. No model inference runs in the desktop app.
+
+## File feeding / 文件投喂
+
+猫窝旁新增猫碗，初始为空。**拖入一个普通本机文件并松手，会将这个文件移入
+macOS 系统废纸篓**，成功后出现猫粮；不是复制文件，也不会永久删除。
+文件可从系统废纸篓恢复。失败会显示中文原因，猫碗保持空，不执行删除回退。
+
+花花会从当前状态（包括窝内睡眠）来到碗旁吃约 30 秒，猫粮逐渐减少。进食结束前
+拒绝再次投放，第二个文件保持原处。吃完空碗重新解锁，花花留在碗旁坐好，不回窝。
+随后恢复正常键盘同步和待机；自动睡眠从吃完后重新等待。隐藏或系统休眠时暂停
+进食计时；重启 App 总是空碗。进食过程中暂不允许拖动花花或切换互动。
+
+首版仅支持单个普通文件，不支持文件夹、应用包、链接和多文件投放。猫碗随猫窝
+移动与缩放；即使花花开启鼠标穿透，猫碗仍接收文件。只读取拖入文件 URL 与必要
+元数据，不读取文件内容、不扫描系统废纸篓、不联网。
+
+An empty bowl next to the bed accepts one local regular file. Dropping a file
+moves it to the **real macOS Trash**, then starts a 30-second feeding session.
+Busy bowls reject further files. Eating overrides sleep and typing, then ends
+seated outside the bed. No permanent-deletion fallback is used.
 
 ## Privacy / 隐私
 

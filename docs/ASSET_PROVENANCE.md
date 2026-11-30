@@ -27,3 +27,9 @@ Offline asset generation: Apple Vision/CoreVideo. These system frameworks are
 linked, not redistributed as framework binaries. No Swift Package Manager,
 CocoaPods, npm or vendored third-party source is used. GitHub CLI is a development
 tool and is not bundled in the application.
+
+Food feeding assets: `assets/edits/food-bowls.png` is newly generated ceramic bowl
+art; `assets/edits/eating.png` is an AI-assisted extension of the existing Huahua
+sprite sheet, with an additional transparent-background edit. Runtime bowl stages
+and eating/approach/return atlases are local ImageIO/Vision derivatives. These
+follow the existing CC BY 4.0 artwork scope, not the source-code MIT license.

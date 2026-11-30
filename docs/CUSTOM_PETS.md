@@ -36,3 +36,7 @@ Optional transition keys use `from-to`, e.g. `idle-movingRight` and
 状态使用固定逻辑标识，不依赖猫咪名称。自定义角色需提供全部主状态；缺少的
 动作可复用合法的待机帧，而不是填入空白帧。过渡可省略。请自行取得素材授权。
 构建时替换默认资源需要适配图标；现有离线原图处理工具仍专用于花花，不是通用导入器。
+
+The optional `eating` loop and `idle-eating` / `eating-idle` transitions support
+the food bowl. Legacy packs may omit them; their idle animation is used instead.
+The bundled Huahua pack supplies a dedicated eating loop and posture transitions.

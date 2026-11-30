@@ -4,6 +4,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let settings = SettingsManager()
     let login = LoginItemManager()
     let monitor = InputActivityMonitor()
+    var bowl: PetWindow!
+    var bowlView: FoodBowlView!
+    var feeding = FeedingSession()
+    var feedingTimer: Timer?
+    var lastFeedingTick = 0.0
     var bed: PetWindow!
     var draggingPet = false
     var panel: PetWindow!
@@ -35,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             petView.onMenu = { [weak self] event in guard let self else { return }; self.menuBar.rebuild(); NSMenu.popUpContextMenu(self.menuBar.menu,with:event,for:self.petView) }
             if let p = settings.origin { panel.setFrameOrigin(p) } else { resetPosition() }
             try createBed()
+            try createBowl()
             menuBar = MenuBarController(app:self)
             monitor.onSample = { [weak self] snapshot in self?.update(snapshot) }
             monitor.start(); applySettings()
@@ -45,7 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             for name in [NSWorkspace.didWakeNotification,NSWorkspace.sessionDidBecomeActiveNotification,NSWorkspace.screensDidWakeNotification] {
                 observerTokens.append(center.addObserver(forName:name,object:nil,queue:.main) { [weak self] _ in self?.resume() })
             }
-            observerTokens.append(NotificationCenter.default.addObserver(forName:NSApplication.didChangeScreenParametersNotification,object:nil,queue:.main) { [weak self] _ in self?.bed.constrain(); self?.panel.constrain(); self?.updateBedResidency(snap:true); self?.savePosition() })
+            observerTokens.append(NotificationCenter.default.addObserver(forName:NSApplication.didChangeScreenParametersNotification,object:nil,queue:.main) { [weak self] _ in self?.bed.constrain(); self?.panel.constrain(); self?.layoutBowl(); self?.updateBedResidency(snap:true); self?.savePosition() })
             if CommandLine.arguments.contains("--login-test") {
                 let service = SMAppService.mainApp
                 let original = service.status
@@ -63,6 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 try? result.write(toFile:ProcessInfo.processInfo.environment["HUAHUA_LOGIN_REPORT"] ?? "/tmp/huahua-login-test.txt",atomically:true,encoding:.utf8)
                 print(result); NSApp.terminate(nil)
             }
+            if CommandLine.arguments.contains("--feeding-check") { startFeedingIntegrationTest() }
             if CommandLine.arguments.contains("--smoke-test") {
                 DispatchQueue.main.asyncAfter(deadline:.now()+2) { [weak self] in
                     guard let self else { return }
@@ -109,16 +116,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let layers = PetLayerOrder.levels(onTop:settings.onTop)
         bed.level = layers.bed
         bed.ignoresMouseEvents = settings.passThrough
+        layoutBowl()
+        bowl.level = NSWindow.Level(rawValue:layers.pet.rawValue+1)
+        // File drop stays available even when the pet is click-through.
+        bowl.ignoresMouseEvents = false
         panel.level = layers.pet
         panel.ignoresMouseEvents = settings.passThrough
-        if visible && !suspended { bed.orderFrontRegardless(); panel.orderFrontRegardless() } else { bed.orderOut(nil); panel.orderOut(nil) }
+        if visible && !suspended { bed.orderFrontRegardless(); panel.orderFrontRegardless(); bowl.orderFrontRegardless() } else { bed.orderOut(nil); panel.orderOut(nil); bowl.orderOut(nil) }
         if !settings.sync && machine.state == .typing { machine.reset(); animator.setState(.idle) }
         if visible && !suspended { monitor.start() } else { monitor.stop() }
         updateBedResidency(snap:true)
-        savePosition(); refreshTimer()
+        savePosition(); refreshTimer(); refreshFeedingTimer()
     }
     func resetPosition() {
-        guard let area = NSScreen.main?.visibleFrame, panel != nil else { return }
+        guard !machine.isEating,let area = NSScreen.main?.visibleFrame, panel != nil else { return }
         panel.setFrameOrigin(NSPoint(x:area.maxX-settings.size*256/192-24,y:area.minY+16))
         if bed != nil { resetBedPosition() }
         updateBedResidency(snap:false); savePosition()
@@ -140,26 +151,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             if self.machine.inBed { self.panel.setFrameOrigin(NSPoint(x:self.panel.frame.minX+delta.x,y:self.panel.frame.minY+delta.y)) }
             else { self.updateBedResidency(snap:false) }
+            self.layoutBowl()
         }
         view.onEnd = { [weak self] in self?.updateBedResidency(snap:true); self?.savePosition(); self?.panel.orderFrontRegardless() }
         view.onMenu = { [weak self, weak view] event in guard let self,let view else { return }; self.menuBar.rebuild(); NSMenu.popUpContextMenu(self.menuBar.menu,with:event,for:view) }
     }
     func resetBedPosition() {
         guard let area=NSScreen.main?.visibleFrame,bed != nil else { return }
-        bed.setFrameOrigin(NSPoint(x:area.maxX-settings.size*256/192-bed.frame.width-50,y:area.minY+10)); bed.constrain()
+        bed.setFrameOrigin(NSPoint(x:area.maxX-settings.size*256/192-bed.frame.width-50,y:area.minY+10)); bed.constrain(); layoutBowl()
     }
     func updateBedResidency(snap:Bool) {
-        guard bed != nil,panel != nil else { return }
+        guard !machine.isEating,bed != nil,panel != nil else { return }
         let inside=CatBedGeometry.contains(CatBedGeometry.anchor(petFrame:panel.frame,size:settings.size),bed:bed.frame)
         machine.setInBed(inside)
         if inside && snap { panel.setFrameOrigin(CatBedGeometry.restingOrigin(bed:bed.frame,petSize:panel.frame.size,size:settings.size)) }
         if animator.state != machine.state { animator.setState(machine.state); petView.needsDisplay=true; refreshTimer() }
     }
     func sendToBed() {
+        guard !machine.isEating else { return }
         panel.setFrameOrigin(CatBedGeometry.restingOrigin(bed:bed.frame,petSize:panel.frame.size,size:settings.size))
         updateBedResidency(snap:true); savePosition()
     }
     func leaveBed() {
+        guard !machine.isEating else { return }
         guard let screen=NSScreen.screens.first(where:{$0.frame.intersects(bed.frame)}) else { return }
         let area=screen.visibleFrame
         let x=bed.frame.maxX+panel.frame.width<=area.maxX ? bed.frame.maxX+8 : bed.frame.minX-panel.frame.width-8
@@ -175,6 +189,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if visible && animationTimer == nil && !suspended && !animator.finished { refreshTimer() }
     }
     func interact(_ state:PetState) {
+        guard !machine.isEating else { return }
         machine.interact(state,now:ProcessInfo.processInfo.systemUptime,duration:state == .movingLeft || state == .movingRight ? 3:0.55+Double(AnimationSpec.all[state]!.count)/(AnimationSpec.all[state]!.fps*settings.speed)+0.15)
         animator.setState(machine.state); petView.needsDisplay = true; refreshTimer()
     }
@@ -182,7 +197,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         animationTimer?.invalidate(); animationTimer = nil
         guard visible && !suspended && !animator.finished else { return }
         lastFrameTime = ProcessInfo.processInfo.systemUptime
-        let interval = animator.isTransitioning || machine.state == .typing || machine.state == .movingLeft || machine.state == .movingRight || machine.state == .jumping ? 1.0/60 : 1.0/30
+        let interval = animator.isTransitioning || machine.state == .eating || machine.state == .typing || machine.state == .movingLeft || machine.state == .movingRight || machine.state == .jumping ? 1.0/60 : 1.0/30
         let timer = Timer(timeInterval:interval,repeats:true) { [weak self] _ in self?.animate() }
         timer.tolerance = interval*0.15; animationTimer = timer; RunLoop.main.add(timer,forMode:.common)
     }
@@ -202,9 +217,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else { animationTimer?.invalidate(); animationTimer = nil }
         }
     }
-    func suspend() { suspended = true; animationTimer?.invalidate(); animationTimer = nil; monitor.stop(); bed.orderOut(nil); panel.orderOut(nil); savePosition() }
+    func suspend() { suspended = true; animationTimer?.invalidate(); animationTimer = nil; monitor.stop(); feedingTimer?.invalidate(); feedingTimer=nil; bed.orderOut(nil); panel.orderOut(nil); bowl.orderOut(nil); savePosition() }
     func resume() { suspended = false; machine.reset(); animator.setState(machine.state); monitor.start(); applySettings() }
-    func applicationWillTerminate(_ notification:Notification) { savePosition(); monitor.stop(); animationTimer?.invalidate() }
+    func applicationWillTerminate(_ notification:Notification) { savePosition(); monitor.stop(); animationTimer?.invalidate(); feedingTimer?.invalidate() }
     func message(_ title:String,_ text:String) { let alert = NSAlert(); alert.messageText = title; alert.informativeText = text; alert.runModal() }
     func showDiagnostic() {
         message("键盘同步检查", "已观察到全局键盘活动：\(monitor.observedKeyboard ? "是":"尚未观察到")\n\n请关闭此提示，在浏览器或其他软件中连续打字，观察花花是否敲键盘，停止后约 1.5 秒应恢复待机。\n\n应用只轮询系统活动计数和最近活动时间，不请求辅助功能或输入监控权限。如果实测无响应，请确认「键盘同步」已开启；系统安全输入模式或隐私限制可能影响结果。可检查「系统设置 → 隐私与安全性 → 输入监控」，本版本不会绕过限制或自动安装其他监听方式。")

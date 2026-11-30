@@ -1,6 +1,6 @@
 import Foundation
 
-enum PetState: String, CaseIterable { case idle, typing, sleeping, greeting, curious, jumping, movingLeft, movingRight, waiting }
+enum PetState: String, CaseIterable { case idle, typing, sleeping, greeting, curious, jumping, movingLeft, movingRight, waiting, eating }
 struct AnimationSpec {
     let row: Int; let count: Int; let fps: Double; let loops: Bool
     static let all: [PetState: AnimationSpec] = [
@@ -31,27 +31,40 @@ struct PetStateMachine {
     private(set) var state: PetState = .idle
     private(set) var lastKey: Double = -.infinity
     private(set) var inBed = false
+    private(set) var isEating = false
+    private var lastMealFinished: Double = -.infinity
+    private var idleGraceUntil: Double = 0
     private var interactionUntil: Double = 0
     mutating func update(now: Double, keyboard: Bool, idleSeconds: Double, sync: Bool, sleepAfter: Double) {
+        if isEating { state = .eating; return }
         if inBed { state = .sleeping; return }
+        if now < idleGraceUntil { state = .idle; return }
         if keyboard && sync { lastKey = now; state = .typing; return }
         if sync && now-lastKey < 1.5 { state = .typing; return }
-        if idleSeconds >= sleepAfter { state = .sleeping; return }
+        if min(idleSeconds,now-lastMealFinished) >= sleepAfter { state = .sleeping; return }
         if state == .typing || state == .sleeping || now >= interactionUntil { state = .idle }
     }
     mutating func interact(_ next: PetState, now: Double, duration: Double) {
-        guard !inBed && state != .typing else { return }
+        guard !isEating && !inBed && state != .typing else { return }
         state = next; interactionUntil = now+duration
     }
     mutating func setInBed(_ value: Bool) {
+        guard !isEating else { return }
         guard inBed != value else { return }
         inBed = value; lastKey = -.infinity; interactionUntil = 0
         state = value ? .sleeping:.idle
     }
     @discardableResult mutating func completeInteraction() -> Bool {
-        guard !inBed, [.greeting, .curious, .jumping, .waiting].contains(state) else { return false }
+        guard !isEating, !inBed, [.greeting, .curious, .jumping, .waiting].contains(state) else { return false }
         state = .idle; interactionUntil = 0
         return true
     }
-    mutating func reset() { state = inBed ? .sleeping:.idle; lastKey = -.infinity; interactionUntil = 0 }
+    mutating func beginEating() {
+        isEating = true; inBed = false; lastKey = -.infinity; interactionUntil = 0; state = .eating
+    }
+    mutating func finishEating(now: Double) {
+        isEating = false; inBed = false; lastKey = -.infinity; interactionUntil = 0
+        state = .idle; idleGraceUntil = now+2; lastMealFinished = now
+    }
+    mutating func reset() { state = isEating ? .eating : inBed ? .sleeping:.idle; lastKey = -.infinity; interactionUntil = 0 }
 }

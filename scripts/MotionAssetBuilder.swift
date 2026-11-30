@@ -75,6 +75,7 @@ func tween(_ a:CGImage,_ b:CGImage,steps:Int) throws -> [CGImage] {
         return cgImage(out)
     }
 }
+#if !FEEDING_ASSETS
 @main struct Builder {
  static func main() throws {
     let root=CommandLine.arguments[1]
@@ -85,7 +86,7 @@ func tween(_ a:CGImage,_ b:CGImage,steps:Int) throws -> [CGImage] {
     let supplement=load("\(root)/assets/edits/transitions-v2.png")
     var base:[PetState:[CGImage]]=[:]
     let scales:[Double]=[1,1.23,1.23,1,1.12,1.05,1,0.95,1]
-    for state in PetState.allCases {
+    for state in PetState.allCases where state != .eating {
         let spec=AnimationSpec.all[state]!
         base[state]=(0..<spec.count).map { col in
             var tile=source.cropping(to:CGRect(x:col*192,y:spec.row*208,width:192,height:208))!
@@ -119,7 +120,7 @@ func tween(_ a:CGImage,_ b:CGImage,steps:Int) throws -> [CGImage] {
         clips[name]=["file":"\(name).png","count":frames.count,"fps":fps*3,"loops":loops,"columns":columns]
         print("\(name): \(keys.count) 姿态 → \(frames.count) 帧，\(fps*3) fps")
     }
-    for state in PetState.allCases { let spec=AnimationSpec.all[state]!; try writeClip(state.rawValue,base[state]!,fps:spec.fps,loops:spec.loops) }
+    for state in PetState.allCases where state != .eating { let spec=AnimationSpec.all[state]!; try writeClip(state.rawValue,base[state]!,fps:spec.fps,loops:spec.loops) }
     var paths:[String:[CGImage]]=[:]
     for row in 0..<4 {
         let tw=Double(supplement.width)/8, th=Double(supplement.height)/4
@@ -150,3 +151,5 @@ func tween(_ a:CGImage,_ b:CGImage,steps:Int) throws -> [CGImage] {
     try JSONSerialization.data(withJSONObject:manifest,options:[.prettyPrinted,.sortedKeys]).write(to:URL(fileURLWithPath:"\(output)/manifest.json"))
  }
 }
+
+#endif
