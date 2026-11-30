@@ -65,6 +65,13 @@ final class SpriteAnimator {
     func setState(_ next:PetState) {
         guard state != next else { return }
         let previous=state
+        if previous == .eating && next == .idle && !transitioning,
+           let exit=sheet.transition(from:.eating,to:.idle) {
+            // Finish the current chew cycle before raising the head. The loop's
+            // final in-between joins the exact first pose of the return clip.
+            state=next; route=[exit]; transitioning=true
+            return
+        }
         // If interrupted, start with the exact currently displayed frame, never flash back to a pose.
         let displayed=image
         state=next; route=[]

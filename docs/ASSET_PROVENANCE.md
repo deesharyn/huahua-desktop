@@ -33,3 +33,9 @@ art; `assets/edits/eating.png` is an AI-assisted extension of the existing Huahu
 sprite sheet, with an additional transparent-background edit. Runtime bowl stages
 and eating/approach/return atlases are local ImageIO/Vision derivatives. These
 follow the existing CC BY 4.0 artwork scope, not the source-code MIT license.
+
+`assets/edits/feeding-sequence-v2.png` is a second-generation eating/approach
+atlas referenced directly to the original idle and crouched Huahua sprites.
+It replaces the runtime use of the first eating atlas, which remains preserved.
+All poses share one registered transform calibrated from the sitting pose; runtime
+atlases and transitions inherit the existing CC BY 4.0 artwork scope.

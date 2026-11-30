@@ -8,17 +8,17 @@
       "loops" : false
     },
     "eating" : {
-      "columns" : 6,
-      "count" : 18,
+      "columns" : 8,
+      "count" : 24,
       "file" : "eating.png",
-      "fps" : 18,
+      "fps" : 24,
       "loops" : true
     },
     "eating-idle" : {
-      "columns" : 13,
-      "count" : 13,
+      "columns" : 8,
+      "count" : 22,
       "file" : "eating-idle.png",
-      "fps" : 26,
+      "fps" : 30,
       "loops" : false
     },
     "greeting" : {
@@ -43,10 +43,10 @@
       "loops" : true
     },
     "idle-eating" : {
-      "columns" : 13,
-      "count" : 13,
+      "columns" : 8,
+      "count" : 22,
       "file" : "idle-eating.png",
-      "fps" : 26,
+      "fps" : 30,
       "loops" : false
     },
     "idle-movingLeft" : {

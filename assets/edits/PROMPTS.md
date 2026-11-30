@@ -1,5 +1,14 @@
 # 花花 1.1 素材修改记录
 
+## feeding-sequence-v2.png
+
+内置 imagegen，以原始坐姿与趴键盘姿态为参考，补充 8×2 同尺度俯身和进食姿态。原始图集和第一版进食素材均保留。整段只使用一次坐姿标定变换，不按每帧外接框缩放。新版生成 24 帧进食循环与两段 22 帧俯身/抬头过渡，遵循项目美术 CC BY 4.0 范围。
+
+最终提示词：
+```text
+Edit/extend the exact cat in image1 (original sitting Huahua). Image2 is the SAME cat in a crouched pose and is a STYLE/IDENTITY reference ONLY; DO NOT include its keyboard. Create a supplementary transparent animation atlas with 8 columns and 2 rows (16 equal cells). Requested 1536x416, each cell192x208. The exact silver tabby face, pale green eyes, silver color, brush texture, body build and head size from image1 must remain identical. It must NOT become a larger, rounder, more photorealistic or differently marked cat. All sixteen cells share the SAME scale, SAME paw/ground baseline, SAME body anchor, SAME cell margins; ears and tail fully visible. Row0 left to right eight sequential poses: exact original upright sitting; head lowers a little; shoulders lean forward; one forepaw reaches forward; elbows bend; chest lowers; muzzle lowers toward a small bowl just in front-right; final comfortable crouched feeding posture. Row1 eight sequential eating cycle poses at that SAME final crouched posture: small nose dip, lick down, chewing, small head lift, lick lips, nose dip, chewing, return to starting feeding posture. Head motions tiny. Keep head diameter constant across sitting and crouching, do not scale the whole cat down. No bowl or food (separate app sprite), no keyboard, no words, no grid lines, NO grey background, NO glow or shadow. Actual alpha-zero transparent background. Keep all original cat identity, color, proportions and anatomical details; visible paw pads black. This is a production sprite sheet so all sprites must crop perfectly within their 8x2 cells.
+```
+
 使用内置 imagegen 工具，未使用 API key 或 CLI 回退。原始 `assets/spritesheet.webp` 与 `assets/pet.json` 均未覆盖。以下是实际提交的最终提示词。
 
 ## black-pads-v2.png

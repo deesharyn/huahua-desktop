@@ -1,0 +1,23 @@
+{
+  "eating" : {
+    "columns" : 8,
+    "count" : 24,
+    "file" : "eating.png",
+    "fps" : 24,
+    "loops" : true
+  },
+  "eating-idle" : {
+    "columns" : 8,
+    "count" : 22,
+    "file" : "eating-idle.png",
+    "fps" : 30,
+    "loops" : false
+  },
+  "idle-eating" : {
+    "columns" : 8,
+    "count" : 22,
+    "file" : "idle-eating.png",
+    "fps" : 30,
+    "loops" : false
+  }
+}

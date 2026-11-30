@@ -72,3 +72,22 @@ Manual acceptance remains: actual Finder drag feedback/drop hit feel, protected
 folders/volumes, hide/lock/sleep/resume mid-meal, bowl layout on all displays,
 and visual alignment at every size. These are not claimed as passed. File feeding
 really moves a dropped file to system Trash; never test with a valuable original.
+
+### Feeding visual continuity and layering correction
+
+530 assertions pass, adding exact pixel endpoint joins for seated/approach/eating/return,
+completion of the current chewing cycle before returning, smaller bowl dimensions
+at three sizes, right-side placement and strict bowl-below-pet levels in both modes.
+The new pack has 185 main frames and 240 transition frames. A fixed seated
+registration replaces per-frame bounding-box normalization.
+
+`scripts/preview-feeding.swift` renders the runtime animator using the shared
+window geometry and layer order to `build/feeding-layout-preview.gif` and a
+contact sheet. These were visually inspected for proportion, clear face/body
+visibility, lowered head and seated recovery. It is an offscreen render, not a
+claim that Finder drag/drop or all display configurations were manually retested.
+
+The native window check passed after the visual correction: raising the bed and\nbowl repeatedly in both normal and floating modes still leaves the pet above\nboth. The test also passed bed residency, wake and keyboard recovery checks.\nFinder file drops through the pet's overlapping transparent window are forwarded\nto the bowl with screen-coordinate conversion; that actual Finder gesture remains\na manual acceptance step rather than a claimed automated success.\nEOF
+python3 scripts/audit-public.py
+git diff --cached
+git diff --check

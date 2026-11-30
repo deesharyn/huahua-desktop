@@ -10,8 +10,8 @@
 - Native transparent AppKit pet window, no Dock icon, non-key panel.
 - Global typing activity synchronization via Core Graphics counts and recency;
   returns to idle after about 1.5 seconds without typing.
-- Idle, sleep, greeting, curious, jumping, walking and waiting; 179 main frames,
-  222 transition frames, including rising, sitting back and leaning toward a keyboard.
+- Idle, sleep, greeting, curious, jumping, walking and waiting; 185 main frames,
+  240 transition frames, including rising, sitting back and leaning toward a keyboard.
 - A draggable cat bed: drop Huahua onto the cushion to keep sleeping; drag out to restore normal activity.
 - Menu bar and pet context menu; dragging, size, animation speed, topmost mode,
   mouse click-through, typing toggle and idle sleep interval.
@@ -78,7 +78,9 @@ local Terminal. No model inference runs in the desktop app.
 
 ## File feeding / 文件投喂
 
-猫窝旁新增猫碗，初始为空。**拖入一个普通本机文件并松手，会将这个文件移入
+猫窝旁新增小猫碗（144 点角色尺寸下约 79×44 点），初始为空。
+进食姿态与原坐姿采用同一尺度基准，包含俯身、咀嚼和完整抬头动作；碗位于口鼻右前方，
+窗口层级始终低于花花。**拖入一个普通本机文件并松手，会将这个文件移入
 macOS 系统废纸篓**，成功后出现猫粮；不是复制文件，也不会永久删除。
 文件可从系统废纸篓恢复。失败会显示中文原因，猫碗保持空，不执行删除回退。
 

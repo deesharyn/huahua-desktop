@@ -10,11 +10,12 @@ extension AppDelegate {
         bowlView=FoodBowlView(images:images); bowl.contentView=bowlView
         bowlView.autoresizingMask=[.width,.height]
         bowlView.onDrop = { [weak self] urls in self?.acceptFoodFile(urls) }
+        petView.foodDropTarget=bowlView
         layoutBowl()
     }
     func layoutBowl() {
         guard bowl != nil,bed != nil else { return }
-        bowl.setContentSize(NSSize(width:settings.size,height:settings.size*0.55))
+        bowl.setContentSize(FeedingLayout.bowlSize(petSize:settings.size))
         let screen=NSScreen.screens.first(where:{$0.frame.intersects(bed.frame)}) ?? NSScreen.main
         let area=screen?.visibleFrame ?? bed.frame
         let x=bed.frame.maxX+12+bowl.frame.width<=area.maxX ? bed.frame.maxX+12:bed.frame.minX-bowl.frame.width-12
@@ -22,7 +23,7 @@ extension AppDelegate {
         if feeding.phase == .eating { positionForMeal() }
     }
     func positionForMeal() {
-        panel.setFrameOrigin(NSPoint(x:bowl.frame.midX-panel.frame.width/2,y:bowl.frame.minY+bowl.frame.height*0.5-settings.size*18/192))
+        panel.setFrameOrigin(FeedingLayout.petOrigin(bowl:bowl.frame,petFrameSize:panel.frame.size,petSize:settings.size))
         panel.constrain()
     }
     func acceptFoodFile(_ urls:[URL], completion:((Result<URL,Error>)->Void)? = nil) {

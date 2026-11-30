@@ -76,20 +76,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     if CommandLine.arguments.contains("--bed-check") {
                         let originalFrame=self.panel.frame, originalMachine=self.machine
                         self.sendToBed()
-                        let originalPetLevel=self.panel.level, originalBedLevel=self.bed.level
+                        let originalPetLevel=self.panel.level, originalBedLevel=self.bed.level, originalBowlLevel=self.bowl.level
                         for onTop in [false,true] {
                             let layers=PetLayerOrder.levels(onTop:onTop)
-                            self.panel.level=layers.pet; self.bed.level=layers.bed
+                            self.panel.level=layers.pet; self.bed.level=layers.bed; self.bowl.level=FeedingLayout.bowlLevel(petLevel:layers.pet)
                             for _ in 0..<3 {
-                                self.bed.orderFrontRegardless()
+                                self.bed.orderFrontRegardless(); self.bowl.orderFrontRegardless()
                                 precondition(self.panel.level.rawValue > self.bed.level.rawValue)
                                 let windows=CGWindowListCopyWindowInfo(.optionOnScreenOnly,kCGNullWindowID) as? [[String:Any]] ?? []
                                 let ids=windows.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.intValue }
                                 precondition(ids.firstIndex(of:self.panel.windowNumber)! < ids.firstIndex(of:self.bed.windowNumber)!)
+                                precondition(ids.firstIndex(of:self.panel.windowNumber)! < ids.firstIndex(of:self.bowl.windowNumber)!)
                             }
                         }
-                        self.panel.level=originalPetLevel; self.bed.level=originalBedLevel
-                        print("PASS: pet stays above a raised bed in both topmost modes")
+                        self.panel.level=originalPetLevel; self.bed.level=originalBedLevel; self.bowl.level=originalBowlLevel
+                        print("PASS: pet stays above raised bed and bowl in both topmost modes")
                         precondition(self.machine.inBed && self.machine.state == .sleeping)
                         self.update(.init(keyboard:true,idle:0,rate:10))
                         self.interact(.greeting)
@@ -117,7 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         bed.level = layers.bed
         bed.ignoresMouseEvents = settings.passThrough
         layoutBowl()
-        bowl.level = NSWindow.Level(rawValue:layers.pet.rawValue+1)
+        bowl.level = FeedingLayout.bowlLevel(petLevel:layers.pet)
         // File drop stays available even when the pet is click-through.
         bowl.ignoresMouseEvents = false
         panel.level = layers.pet

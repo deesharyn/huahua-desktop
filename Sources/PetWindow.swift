@@ -22,6 +22,14 @@ final class PetWindow: NSPanel {
 }
 final class PetView: NSView {
     var animator: SpriteAnimator!
+    weak var foodDropTarget:FoodBowlView? {
+        didSet { registerForDraggedTypes([.fileURL]) }
+    }
+    override func draggingEntered(_ sender:NSDraggingInfo)->NSDragOperation { foodDropTarget?.draggingEntered(sender) ?? [] }
+    override func draggingUpdated(_ sender:NSDraggingInfo)->NSDragOperation { foodDropTarget?.draggingUpdated(sender) ?? [] }
+    override func draggingExited(_ sender:NSDraggingInfo?) { foodDropTarget?.draggingExited(sender) }
+    override func prepareForDragOperation(_ sender:NSDraggingInfo)->Bool { foodDropTarget?.prepareForDragOperation(sender) ?? false }
+    override func performDragOperation(_ sender:NSDraggingInfo)->Bool { foodDropTarget?.performDragOperation(sender) ?? false }
     var allowsDragging = true
     var onClick: ((Int)->Void)?
     var onDragStart: (()->Void)?

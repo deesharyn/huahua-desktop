@@ -33,7 +33,9 @@ final class FoodBowlView:NSView {
         sender.draggingPasteboard.readObjects(forClasses:[NSURL.self],options:[.urlReadingFileURLsOnly:true]) as? [URL] ?? []
     }
     private func accepts(_ sender:NSDraggingInfo)->Bool {
-        let point=convert(sender.draggingLocation,from:nil)
+        guard let destination=sender.draggingDestinationWindow,let ownWindow=window else { return false }
+        let screenPoint=destination.convertPoint(toScreen:sender.draggingLocation)
+        let point=convert(ownWindow.convertPoint(fromScreen:screenPoint),from:nil)
         return !isBusy && NSBezierPath(ovalIn:bounds.insetBy(dx:4,dy:3)).contains(point) && operation(sender) != [] && (try? TrashService.validate(urls(sender))) != nil
     }
     private func operation(_ sender:NSDraggingInfo)->NSDragOperation {

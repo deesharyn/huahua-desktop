@@ -35,7 +35,7 @@ import AppKit
   machine.update(now:134,keyboard:false,idleSeconds:0,sync:true,sleepAfter:60)
   expect(machine.state == .idle,"单次互动回待机")
   let sheet = try SpriteSheet(url:URL(fileURLWithPath:"Resources/spritesheet.png"))
-  expect(sheet.frames.values.reduce(0){$0+$1.count} == 179,"预缓存含进食的 179 个主动作帧")
+  expect(sheet.frames.values.reduce(0){$0+$1.count} == 185,"预缓存含进食的 185 个主动作帧")
   expect(sheet.clips.count == 22,"10 个主动作与 12 个过渡片段")
   expect(sheet.clip(.movingRight).images.count == 24,"8 帧走路扩展为 24 帧")
   expect(sheet.clip(.typing).images.count == 18,"6 帧打字扩展为 18 帧")
@@ -133,6 +133,34 @@ import AppKit
    let layers = PetLayerOrder.levels(onTop:onTop)
    expect(layers.pet.rawValue > layers.bed.rawValue,"拖动猫窝时花花始终在更高图层")
    expect(layers.pet == (onTop ? NSWindow.Level.floating : NSWindow.Level.normal),"保持花花置顶设置的语义")
+  }
+  func pixels(_ image:CGImage)->Data {
+   let c=CGContext(data:nil,width:256,height:240,bitsPerComponent:8,bytesPerRow:1024,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
+   c.draw(image,in:CGRect(x:0,y:0,width:256,height:240))
+   return Data(bytes:c.data!,count:256*240*4)
+  }
+  let enter=sheet.transition(from:.idle,to:.eating)!, exitMeal=sheet.transition(from:.eating,to:.idle)!
+  expect(pixels(enter.images.first!) == pixels(sheet.clip(.idle).images.first!),"俯身以原坐姿精确起帧")
+  expect(pixels(enter.images.last!) == pixels(sheet.clip(.eating).images.first!),"俯身与进食循环精确对接")
+  expect(pixels(exitMeal.images.first!) == pixels(sheet.clip(.eating).images.first!),"进食循环与抬头精确对接")
+  expect(pixels(exitMeal.images.last!) == pixels(sheet.clip(.idle).images.first!),"抬头精确回到原坐姿")
+  let chew=SpriteAnimator(sheet:sheet); chew.setState(.eating)
+  for _ in 0..<60 { chew.advance(1.0/60,speed:1) }
+  let beforeReturn=chew.image; chew.setState(.idle)
+  expect(chew.image === beforeReturn,"吃完不会跳到另一个咀嚼姿态")
+  for _ in 0..<150 { chew.advance(1.0/60,speed:1) }
+  expect(chew.state == .idle && !chew.isTransitioning,"完成咀嚼周期后完整抬头回坐姿")
+  for size in [96.0,144,240] {
+   let bowlSize=FeedingLayout.bowlSize(petSize:size)
+   expect(bowlSize.width == size*0.55 && bowlSize.height < size*0.31,"猫碗缩小并保持素材比例")
+   let bowlRect=CGRect(origin:.zero,size:bowlSize)
+   let petSize=CGSize(width:size*256/192,height:size*240/192)
+   let origin=FeedingLayout.petOrigin(bowl:bowlRect,petFrameSize:petSize,petSize:size)
+   expect(origin.x+petSize.width/2 < bowlRect.midX,"碗在花花口鼻右前方")
+  }
+  for top in [false,true] {
+   let pet=PetLayerOrder.levels(onTop:top).pet
+   expect(FeedingLayout.bowlLevel(petLevel:pet).rawValue < pet.rawValue,"猫碗不能遮住花花")
   }
   var meal = FeedingSession()
   expect(meal.canAccept && meal.remaining == 0,"每次启动为空碗")
