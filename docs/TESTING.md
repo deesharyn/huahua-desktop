@@ -116,3 +116,20 @@ modes compiled and rendered successfully; the 1600×1040 lower-position comparis
 was visually inspected for exposed nose/mouth and near-paw overlap. Outputs live
 under `build/feeding-options-lower/`. Runtime placement remains unchanged pending
 maintainer choice.
+
+### Selected E layout and seated-paw foreground
+
+Option E is now applied to the runtime: a 10% smaller bowl (71.28×39.35 points
+at the default pet size), at the selected relative (110, -6) placement. The bowl
+window remains behind the pet; the pet view repaints the bowl foreground in the
+same screen-mapped coordinates. Seated poses repaint the entire bowl in front
+of overlapping paws. Feeding/transition poses use a near-paw mask and an explicit
+mouth exclusion. No character artwork or file-Trash handling was changed.
+
+533 assertions pass. New raster regressions verify that the seated foreground
+is the complete bowl, the feeding paw mask is covered, and the mouth protection
+contains no foreground pixels. The shared runtime compositor was used to render
+and visually inspect `build/seated-occlusion.png` and the full approach/eating/return
+preview GIF. The legacy selection-only preview retains its original comparison
+scale instead of shrinking cumulatively. Actual Finder drops and protected-volume
+behavior remain subject to the prior manual acceptance limits.

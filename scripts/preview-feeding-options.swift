@@ -9,7 +9,7 @@ import ImageIO
         let imageSource=CGImageSourceCreateWithURL(URL(fileURLWithPath:"Resources/bowl-1.png") as CFURL,nil)!
         let bowlImage=CGImageSourceCreateImageAtIndex(imageSource,0,nil)!
         let pet=CGRect(x:0,y:0,width:192,height:180)
-        let size=FeedingLayout.bowlSize(petSize:144)
+        let size=NSSize(width:144*0.55,height:144*0.55*212/384)
         let bowlSize=CGSize(width:size.width*0.9,height:size.height*0.9)
         precondition(abs(bowlSize.width-71.28)<0.001)
         let lower=CommandLine.arguments.contains("--lower")
@@ -46,7 +46,7 @@ import ImageIO
             let previous=NSGraphicsContext.current
             NSGraphicsContext.current=NSGraphicsContext(cgContext:c,flipped:false)
             (letter+"  "+title).draw(at:NSPoint(x:32,y:CGFloat(cardHeight-51)),withAttributes:[.font:NSFont.systemFont(ofSize:25,weight:.semibold),.foregroundColor:NSColor(calibratedWhite:0.18,alpha:1)])
-            "同一帧花花 · 猫碗均比现版小 10%".draw(at:NSPoint(x:32,y:25),withAttributes:[.font:NSFont.systemFont(ofSize:18),.foregroundColor:NSColor.secondaryLabelColor])
+            "同一帧花花 · 按选型前尺寸缩小 10%".draw(at:NSPoint(x:32,y:25),withAttributes:[.font:NSFont.systemFont(ofSize:18),.foregroundColor:NSColor.secondaryLabelColor])
             NSGraphicsContext.current=previous
             c.saveGState(); c.translateBy(x:-80,y:lower ? 108:35);c.scaleBy(x:4,y:4);c.interpolationQuality = .high
             let bowl=CGRect(origin:CGPoint(x:x,y:y),size:bowlSize)

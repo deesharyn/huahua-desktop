@@ -152,7 +152,7 @@ import AppKit
   expect(chew.state == .idle && !chew.isTransitioning,"完成咀嚼周期后完整抬头回坐姿")
   for size in [96.0,144,240] {
    let bowlSize=FeedingLayout.bowlSize(petSize:size)
-   expect(bowlSize.width == size*0.55 && bowlSize.height < size*0.31,"猫碗缩小并保持素材比例")
+   expect(bowlSize.width == size*0.495 && bowlSize.height < size*0.31,"猫碗缩小并保持素材比例")
    let bowlRect=CGRect(origin:.zero,size:bowlSize)
    let petSize=CGSize(width:size*256/192,height:size*240/192)
    let origin=FeedingLayout.petOrigin(bowl:bowlRect,petFrameSize:petSize,petSize:size)
@@ -162,6 +162,26 @@ import AppKit
    let pet=PetLayerOrder.levels(onTop:top).pet
    expect(FeedingLayout.bowlLevel(petLevel:pet).rawValue < pet.rawValue,"猫碗不能遮住花花")
   }
+  func mask(_ paint:(CGContext)->Void)->Data {
+   let c=CGContext(data:nil,width:320,height:280,bitsPerComponent:8,bytesPerRow:1280,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
+   c.setShouldAntialias(false); c.setFillColor(NSColor.red.cgColor);paint(c)
+   return Data(bytes:c.data!,count:320*280*4)
+  }
+  let occlusionPet=CGRect(x:20,y:20,width:256,height:240)
+  let occlusionBowl=CGRect(origin:CGPoint(x:20+110*192.0/144,y:20-6*192.0/144),size:FeedingLayout.bowlSize(petSize:192))
+  let seatedMask=mask { c in FeedingOcclusion.drawForeground(in:c,bowl:occlusionBowl,pet:occlusionPet,feedingPosture:false) { c.fill(occlusionBowl) } }
+  let wholeBowl=mask { $0.fill(occlusionBowl) }
+  expect(seatedMask == wholeBowl,"坐姿时整只碗在爪子前，不能只遮碗沿")
+  let feedingMask=mask { c in FeedingOcclusion.drawForeground(in:c,bowl:occlusionBowl,pet:occlusionPet,feedingPosture:true) { c.fill(occlusionBowl) } }
+  let mouthMask=mask { $0.fill(FeedingOcclusion.mouth(in:occlusionPet)) }
+  let pawMask=mask { $0.fill(FeedingOcclusion.nearPaw(in:occlusionPet).intersection(occlusionBowl)) }
+  var mouthClear=true,pawCovered=true
+  for offset in stride(from:3,to:feedingMask.count,by:4) {
+   if mouthMask[offset]>0 && feedingMask[offset]>0 { mouthClear=false }
+   if pawMask[offset]>0 && feedingMask[offset]==0 { pawCovered=false }
+  }
+  expect(mouthClear,"进食时口鼻保护区不被碗遮挡")
+  expect(pawCovered,"进食时靠碗的爪子完整位于碗后")
   var meal = FeedingSession()
   expect(meal.canAccept && meal.remaining == 0,"每次启动为空碗")
   expect(meal.beginTransfer(),"预留投放事务")

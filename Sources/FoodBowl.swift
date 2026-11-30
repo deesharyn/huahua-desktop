@@ -15,19 +15,28 @@ final class FoodBowlView:NSView {
     override func accessibilityRole()->NSAccessibility.Role? { .image }
     override func accessibilityLabel()->String? { "花花的猫碗，投放文件会移入系统废纸篓" }
     override func accessibilityValue()->Any? { isBusy ? "进食中，暂不接受文件":"空碗，可投放一个文件" }
-    override func draw(_ dirtyRect:NSRect) {
+    func drawFood(in rect:NSRect) {
         // Cross-fade adjacent food amounts to keep the depletion continuous.
         let r=min(1,max(0,remaining))
         let points:[(Double,Int)]=[(0,0),(0.25,3),(0.5,2),(1,1)]
         var lower=points[0],upper=points[1]
         for i in 0..<3 where r>=points[i].0 { lower=points[i]; upper=points[i+1] }
         let fraction=(r-lower.0)/(upper.0-lower.0)
-        images[lower.1].draw(in:bounds,from:.zero,operation:.sourceOver,fraction:1)
-        if fraction>0 { images[upper.1].draw(in:bounds,from:.zero,operation:.sourceOver,fraction:fraction) }
+        images[lower.1].draw(in:rect,from:.zero,operation:.sourceOver,fraction:1)
+        if fraction>0 { images[upper.1].draw(in:rect,from:.zero,operation:.sourceOver,fraction:fraction) }
+    }
+    override func draw(_ dirtyRect:NSRect) {
+        drawFood(in:bounds)
         if highlighted {
             NSColor.controlAccentColor.withAlphaComponent(0.7).setStroke()
             let ring=NSBezierPath(ovalIn:bounds.insetBy(dx:4,dy:4)); ring.lineWidth=3; ring.stroke()
         }
+    }
+    func drawForeground(over pet:PetView,context:CGContext) {
+        guard let sourceWindow=window,let destinationWindow=pet.window else { return }
+        let screenRect=sourceWindow.convertToScreen(convert(bounds,to:nil))
+        let rect=pet.convert(destinationWindow.convertFromScreen(screenRect),from:nil)
+        FeedingOcclusion.drawForeground(in:context,bowl:rect,pet:pet.bounds,feedingPosture:pet.animator.state == .eating || pet.animator.isTransitioning) { self.drawFood(in:rect) }
     }
     private func urls(_ sender:NSDraggingInfo)->[URL] {
         sender.draggingPasteboard.readObjects(forClasses:[NSURL.self],options:[.urlReadingFileURLsOnly:true]) as? [URL] ?? []

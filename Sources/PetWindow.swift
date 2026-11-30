@@ -62,6 +62,7 @@ final class PetView: NSView {
         guard let animator, let context = NSGraphicsContext.current?.cgContext else { return }
         context.clear(bounds); context.interpolationQuality = .high
         context.draw(animator.image,in:bounds)
+        foodDropTarget?.drawForeground(over:self,context:context)
     }
     override func mouseDown(with event:NSEvent) { startMouse = NSEvent.mouseLocation; startOrigin = window!.frame.origin; dragged = false }
     override func mouseDragged(with event:NSEvent) {

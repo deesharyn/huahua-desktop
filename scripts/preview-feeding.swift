@@ -23,12 +23,24 @@ import ImageIO
         let c=CGContext(data:nil,width:960,height:500,bitsPerComponent:8,bytesPerRow:3840,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
         c.scaleBy(x:2,y:2);c.setFillColor(NSColor(calibratedWhite:0.2,alpha:1).cgColor);c.fill(CGRect(x:0,y:0,width:480,height:250))
         c.interpolationQuality = .high;c.draw(bowlImage,in:bowl);c.draw(animator.image,in:pet)
+        FeedingOcclusion.drawForeground(in:c,bowl:bowl,pet:pet,feedingPosture:animator.state == .eating || animator.isTransitioning) { c.draw(bowlImage,in:bowl) }
         let frame=c.makeImage()!
         CGImageDestinationAddImage(destination,frame,[kCGImagePropertyGIFDictionary:[kCGImagePropertyGIFUnclampedDelayTime:1.0/30]] as CFDictionary)
         if sampleTimes.contains(i) {
             contact.draw(frame,in:CGRect(x:(sample%3)*480,y:(1-sample/3)*250,width:480,height:250));sample+=1
         }
     }
+    let seated=CGContext(data:nil,width:800,height:520,bitsPerComponent:8,bytesPerRow:3200,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
+    seated.setFillColor(NSColor(calibratedRed:0.965,green:0.95,blue:0.925,alpha:1).cgColor)
+    seated.fill(CGRect(x:0,y:0,width:800,height:520))
+    seated.translateBy(x:50,y:40);seated.scaleBy(x:3,y:3)
+    let seatedPet=CGRect(x:0,y:0,width:192,height:180)
+    let seatedBowl=CGRect(x:110,y:-6,width:bowl.width,height:bowl.height)
+    seated.interpolationQuality = .high
+    seated.draw(bowlImage,in:seatedBowl);seated.draw(sheet.clip(.idle).images[0],in:seatedPet)
+    FeedingOcclusion.drawForeground(in:seated,bowl:seatedBowl,pet:seatedPet,feedingPosture:false) { seated.draw(bowlImage,in:seatedBowl) }
+    let closeup=CGImageDestinationCreateWithURL(URL(fileURLWithPath:"build/seated-occlusion.png") as CFURL,"public.png" as CFString,1,nil)!
+    CGImageDestinationAddImage(closeup,seated.makeImage()!,nil);CGImageDestinationFinalize(closeup)
     precondition(CGImageDestinationFinalize(destination))
     let png=CGImageDestinationCreateWithURL(URL(fileURLWithPath:"build/feeding-layout-contact.png") as CFURL,"public.png" as CFString,1,nil)!
     CGImageDestinationAddImage(png,contact.makeImage()!,nil);CGImageDestinationFinalize(png)

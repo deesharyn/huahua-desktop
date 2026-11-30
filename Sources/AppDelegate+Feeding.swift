@@ -21,6 +21,7 @@ extension AppDelegate {
         let x=bed.frame.maxX+12+bowl.frame.width<=area.maxX ? bed.frame.maxX+12:bed.frame.minX-bowl.frame.width-12
         bowl.setFrameOrigin(NSPoint(x:x,y:bed.frame.minY)); bowl.constrain()
         if feeding.phase == .eating { positionForMeal() }
+        petView.needsDisplay=true
     }
     func positionForMeal() {
         panel.setFrameOrigin(FeedingLayout.petOrigin(bowl:bowl.frame,petFrameSize:panel.frame.size,petSize:settings.size))
