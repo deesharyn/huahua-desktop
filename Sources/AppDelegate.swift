@@ -109,7 +109,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let direction = machine.state == .movingLeft ? -1.0:1.0
             panel.setFrameOrigin(NSPoint(x:panel.frame.minX+direction*dt*40,y:panel.frame.minY)); panel.constrain()
         }
-        if animator.finished { animationTimer?.invalidate(); animationTimer = nil }
+        if animator.finished {
+            if machine.completeInteraction() {
+                animator.setState(.idle)
+                petView.needsDisplay = true
+                refreshTimer()
+            } else { animationTimer?.invalidate(); animationTimer = nil }
+        }
     }
     func suspend() { suspended = true; animationTimer?.invalidate(); animationTimer = nil; monitor.stop(); panel.orderOut(nil); savePosition() }
     func resume() { suspended = false; machine.reset(); animator.setState(.idle); monitor.start(); applySettings() }

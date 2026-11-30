@@ -80,6 +80,19 @@ import AppKit
    do { _ = try PetResourcePack.load(directory:temporary); expect(false,"拒绝非法资源路径") }
    catch { expect(true,"拒绝非法资源路径") }
   }
+  // Drive the same completion path as the app, across all menu speeds.
+  for speed in [0.5, 1.0, 1.5, 2.0] {
+   let wave = SpriteAnimator(sheet:sheet)
+   var interaction = PetStateMachine()
+   interaction.interact(.greeting,now:0,duration:100)
+   wave.setState(.greeting)
+   for _ in 0..<300 {
+    wave.advance(1.0/60,speed:speed)
+    if wave.finished && interaction.completeInteraction() { wave.setState(.idle) }
+   }
+   expect(interaction.state == .idle && wave.state == .idle && !wave.isTransitioning,"招手完成后立即收爪并回待机")
+   expect(!interaction.completeInteraction(),"循环待机不重复结束")
+  }
   let suite = "HuahuaTests.\(UUID().uuidString)"; let defaults = UserDefaults(suiteName:suite)!
   let settings = SettingsManager(defaults:defaults); settings.size = 192; settings.origin = NSPoint(x:123,y:456)
   let restored = SettingsManager(defaults:defaults)

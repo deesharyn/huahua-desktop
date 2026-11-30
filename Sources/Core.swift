@@ -41,5 +41,10 @@ struct PetStateMachine {
         guard state != .typing else { return }
         state = next; interactionUntil = now+duration
     }
+    @discardableResult mutating func completeInteraction() -> Bool {
+        guard [.greeting, .curious, .jumping, .waiting].contains(state) else { return false }
+        state = .idle; interactionUntil = 0
+        return true
+    }
     mutating func reset() { state = .idle; lastKey = -.infinity; interactionUntil = 0 }
 }
