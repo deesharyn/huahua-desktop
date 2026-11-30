@@ -12,7 +12,13 @@ import ImageIO
         let size=FeedingLayout.bowlSize(petSize:144)
         let bowlSize=CGSize(width:size.width*0.9,height:size.height*0.9)
         precondition(abs(bowlSize.width-71.28)<0.001)
-        let options:[(String,String,Double,Double,Bool)]=[
+        let lower=CommandLine.arguments.contains("--lower")
+        let options:[(String,String,Double,Double,Bool)]=lower ? [
+            ("参考","上次 B · 原高度",110,-1,true),
+            ("E","下移 5 点 · 前沿靠近爪子",110,-6,true),
+            ("F","下移 9 点 · 留出嘴部空间",110,-10,true),
+            ("G","下移 13 点 · 更低的碗位",110,-14,true)
+        ] : [
             ("A","碗整体在前 · 口鼻贴近碗内",112,-3,false),
             ("B","前后沿分层 · 浅探入",110,-1,true),
             ("C","前后沿分层 · 深探入",106,4,true),
@@ -26,22 +32,23 @@ import ImageIO
             let destination=CGImageDestinationCreateWithURL(URL(fileURLWithPath:path) as CFURL,"public.png" as CFString,1,nil)!
             CGImageDestinationAddImage(destination,image,nil);precondition(CGImageDestinationFinalize(destination))
         }
-        let output="build/feeding-options"
+        let output=lower ? "build/feeding-options-lower":"build/feeding-options"
+        let cardHeight=lower ? 520:460
         try FileManager.default.createDirectory(atPath:output,withIntermediateDirectories:true)
-        let board=context(1600,920)
+        let board=context(1600,cardHeight*2)
         for (index,option) in options.enumerated() {
             let (letter,title,x,y,split)=option
-            let c=context(800,460)
+            let c=context(800,cardHeight)
             c.setFillColor(NSColor(calibratedRed:0.965,green:0.95,blue:0.925,alpha:1).cgColor)
-            c.fill(CGRect(x:0,y:0,width:800,height:460))
+            c.fill(CGRect(x:0,y:0,width:800,height:cardHeight))
             c.setStrokeColor(NSColor(calibratedWhite:0.83,alpha:1).cgColor);c.setLineWidth(1)
-            c.stroke(CGRect(x:0.5,y:0.5,width:799,height:459))
+            c.stroke(CGRect(x:0.5,y:0.5,width:799,height:CGFloat(cardHeight-1)))
             let previous=NSGraphicsContext.current
             NSGraphicsContext.current=NSGraphicsContext(cgContext:c,flipped:false)
-            (letter+"  "+title).draw(at:NSPoint(x:32,y:409),withAttributes:[.font:NSFont.systemFont(ofSize:25,weight:.semibold),.foregroundColor:NSColor(calibratedWhite:0.18,alpha:1)])
+            (letter+"  "+title).draw(at:NSPoint(x:32,y:CGFloat(cardHeight-51)),withAttributes:[.font:NSFont.systemFont(ofSize:25,weight:.semibold),.foregroundColor:NSColor(calibratedWhite:0.18,alpha:1)])
             "同一帧花花 · 猫碗均比现版小 10%".draw(at:NSPoint(x:32,y:25),withAttributes:[.font:NSFont.systemFont(ofSize:18),.foregroundColor:NSColor.secondaryLabelColor])
             NSGraphicsContext.current=previous
-            c.saveGState(); c.translateBy(x:-80,y:35);c.scaleBy(x:4,y:4);c.interpolationQuality = .high
+            c.saveGState(); c.translateBy(x:-80,y:lower ? 108:35);c.scaleBy(x:4,y:4);c.interpolationQuality = .high
             let bowl=CGRect(origin:CGPoint(x:x,y:y),size:bowlSize)
             if split {
                 // Rear wall and food behind the cat, only the ceramic front lip in front.
@@ -60,9 +67,9 @@ import ImageIO
             c.restoreGState()
             let image=c.makeImage()!
             save(image,"\(output)/\(letter).png")
-            board.draw(image,in:CGRect(x:(index%2)*800,y:(1-index/2)*460,width:800,height:460))
+            board.draw(image,in:CGRect(x:(index%2)*800,y:(1-index/2)*cardHeight,width:800,height:cardHeight))
         }
         save(board.makeImage()!,"\(output)/comparison.png")
-        print("Rendered four layout-only options at 800×460, comparison 1600×920. Runtime unchanged.")
+        print("Rendered four layout-only options at 800×\(cardHeight), comparison 1600×\(cardHeight*2). Runtime unchanged.")
     }
 }

@@ -108,3 +108,11 @@ window levels and image assets have not been changed by this preview-only update
 swiftc -O -module-cache-path build/ModuleCache Sources/Core.swift Sources/SpriteAnimator.swift Sources/FeedingLayout.swift scripts/preview-feeding-options.swift -o build/preview-feeding-options -framework AppKit -framework ImageIO
 ./build/preview-feeding-options
 ```
+
+A second preview-only pass adds `--lower`: the previous B height is shown beside
+E/F/G, which move the same 10%-smaller bowl down by 5/9/13 logical points at the
+144-point pet size. All keep rear/food and front-lip separation. Both preview
+modes compiled and rendered successfully; the 1600×1040 lower-position comparison
+was visually inspected for exposed nose/mouth and near-paw overlap. Outputs live
+under `build/feeding-options-lower/`. Runtime placement remains unchanged pending
+maintainer choice.
