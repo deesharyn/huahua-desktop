@@ -87,10 +87,13 @@ contact sheet. These were visually inspected for proportion, clear face/body
 visibility, lowered head and seated recovery. It is an offscreen render, not a
 claim that Finder drag/drop or all display configurations were manually retested.
 
-The native window check passed after the visual correction: raising the bed and\nbowl repeatedly in both normal and floating modes still leaves the pet above\nboth. The test also passed bed residency, wake and keyboard recovery checks.\nFinder file drops through the pet's overlapping transparent window are forwarded\nto the bowl with screen-coordinate conversion; that actual Finder gesture remains\na manual acceptance step rather than a claimed automated success.\nEOF
-python3 scripts/audit-public.py
-git diff --cached
-git diff --check
+The native window check passed after the visual correction: raising the bed and
+bowl repeatedly in both normal and floating modes still leaves the pet above
+both. The test also passed bed residency, wake and keyboard recovery checks.
+Finder file drops through the pet's overlapping transparent window are forwarded
+to the bowl with screen-coordinate conversion; that actual Finder gesture remains
+a manual acceptance step rather than a claimed automated success.
+
 ### Pending feeding occlusion choices
 
 `scripts/preview-feeding-options.swift` renders A/B/C/D comparisons from the exact
