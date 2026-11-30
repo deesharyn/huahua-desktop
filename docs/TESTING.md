@@ -47,3 +47,10 @@ placing the pet in the bed, rejecting keyboard/click wake, leaving the bed, and
 resuming typing. This drives application methods rather than synthesizing a mouse drag.
 Actual drag hit feel, occupied-bed dragging across displays, and real restart persistence
 remain manual checks; they are not reported as passed.
+
+### Bed layering regression
+
+426 assertions pass. The pet retains its normal/floating level; the bed uses the
+level immediately below it. The native `--smoke-test --bed-check` also raises the
+bed repeatedly in both modes and checks the Window Server's front-to-back order
+for the two application window IDs. Real drag behavior should also be checked.

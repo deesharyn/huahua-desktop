@@ -115,6 +115,11 @@ import AppKit
    expect(!CatBedGeometry.contains(CGPoint(x:bed.maxX+1,y:bed.midY),bed:bed),"窝外不误触发睡眠")
    expect(!CatBedGeometry.contains(CGPoint(x:bed.minX,y:bed.minY),bed:bed),"透明边角不算入窝")
   }
+  for onTop in [false,true] {
+   let layers = PetLayerOrder.levels(onTop:onTop)
+   expect(layers.pet.rawValue > layers.bed.rawValue,"拖动猫窝时花花始终在更高图层")
+   expect(layers.pet == (onTop ? NSWindow.Level.floating : NSWindow.Level.normal),"保持花花置顶设置的语义")
+  }
   let suite = "HuahuaTests.\(UUID().uuidString)"; let defaults = UserDefaults(suiteName:suite)!
   let settings = SettingsManager(defaults:defaults); settings.size = 192; settings.origin = NSPoint(x:123,y:456)
   let restored = SettingsManager(defaults:defaults)

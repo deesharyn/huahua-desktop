@@ -42,3 +42,13 @@ final class CatBedView:NSView {
     }
     override func rightMouseDown(with event:NSEvent) { onMenu?(event) }
 }
+
+/// Keep the pet in a strictly higher window layer than the bed, even when
+/// AppKit raises the bed as a drag begins. The pet retains the user's chosen
+/// topmost level; only the bed is placed one level below it.
+enum PetLayerOrder {
+    static func levels(onTop: Bool) -> (pet: NSWindow.Level, bed: NSWindow.Level) {
+        let pet: NSWindow.Level = onTop ? .floating : .normal
+        return (pet, NSWindow.Level(rawValue: pet.rawValue - 1))
+    }
+}

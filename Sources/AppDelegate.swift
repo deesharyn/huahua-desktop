@@ -69,6 +69,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     if CommandLine.arguments.contains("--bed-check") {
                         let originalFrame=self.panel.frame, originalMachine=self.machine
                         self.sendToBed()
+                        let originalPetLevel=self.panel.level, originalBedLevel=self.bed.level
+                        for onTop in [false,true] {
+                            let layers=PetLayerOrder.levels(onTop:onTop)
+                            self.panel.level=layers.pet; self.bed.level=layers.bed
+                            for _ in 0..<3 {
+                                self.bed.orderFrontRegardless()
+                                precondition(self.panel.level.rawValue > self.bed.level.rawValue)
+                                let windows=CGWindowListCopyWindowInfo(.optionOnScreenOnly,kCGNullWindowID) as? [[String:Any]] ?? []
+                                let ids=windows.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.intValue }
+                                precondition(ids.firstIndex(of:self.panel.windowNumber)! < ids.firstIndex(of:self.bed.windowNumber)!)
+                            }
+                        }
+                        self.panel.level=originalPetLevel; self.bed.level=originalBedLevel
+                        print("PASS: pet stays above a raised bed in both topmost modes")
                         precondition(self.machine.inBed && self.machine.state == .sleeping)
                         self.update(.init(keyboard:true,idle:0,rate:10))
                         self.interact(.greeting)
@@ -92,9 +106,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard panel != nil else { return }
         panel.setContentSize(NSSize(width:settings.size*256/192,height:settings.size*240/192)); panel.constrain()
         bed.setContentSize(NSSize(width:settings.size*1.7,height:settings.size*0.78)); bed.constrain()
-        bed.level = settings.onTop ? .floating:.normal
+        let layers = PetLayerOrder.levels(onTop:settings.onTop)
+        bed.level = layers.bed
         bed.ignoresMouseEvents = settings.passThrough
-        panel.level = settings.onTop ? .floating:.normal
+        panel.level = layers.pet
         panel.ignoresMouseEvents = settings.passThrough
         if visible && !suspended { bed.orderFrontRegardless(); panel.orderFrontRegardless() } else { bed.orderOut(nil); panel.orderOut(nil) }
         if !settings.sync && machine.state == .typing { machine.reset(); animator.setState(.idle) }
