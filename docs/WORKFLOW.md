@@ -9,6 +9,12 @@ directly on main after the same checks. Suggested commit prefixes: `feat:`,
 每个独立功能先验证，再提交清楚描述行为的 commit。提交之前检查待暂存内容，
 不要把不相关的用户改动一起提交。
 
+维护者已授权：今后由开发助手完成的每次更新，在相关测试通过、检查差异及公开数据
+审查通过后，创建提交并自动上传 GitHub，核对远端提交哈希，无需每次重新询问。
+若网络或登录失败，明确说明尚未同步的提交，不将本地保存描述为已上传。
+这是开发流程约定，不安装后台同步进程，也不会自动上传未提交文件。
+源码提交自动同步；版本标签和可下载 App 的 Release 仍单独发布。
+
 ```sh
 ./scripts/build.sh
 ./scripts/test.sh
