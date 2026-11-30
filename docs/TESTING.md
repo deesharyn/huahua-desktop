@@ -91,3 +91,17 @@ The native window check passed after the visual correction: raising the bed and\
 python3 scripts/audit-public.py
 git diff --cached
 git diff --check
+### Pending feeding occlusion choices
+
+`scripts/preview-feeding-options.swift` renders A/B/C/D comparisons from the exact
+runtime eating sprite and bowl. All options use a bowl 10% smaller than the current
+runtime size. A/D draw the whole bowl in front; B/C split its rear/food and ceramic
+front lip around the pet, with different placement/depth. The renderer compiled
+and produced four 800×460 images and one 1600×920 comparison, visually inspected.
+These are design proposals awaiting maintainer selection; production layout,
+window levels and image assets have not been changed by this preview-only update.
+
+```sh
+swiftc -O -module-cache-path build/ModuleCache Sources/Core.swift Sources/SpriteAnimator.swift Sources/FeedingLayout.swift scripts/preview-feeding-options.swift -o build/preview-feeding-options -framework AppKit -framework ImageIO
+./build/preview-feeding-options
+```
